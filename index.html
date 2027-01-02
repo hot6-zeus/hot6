@@ -1,0 +1,4838 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0f14" />
+  <title>[핫식스] 길드 현황판</title>
+  <style>
+    :root {
+      --bg-0: #090b10;
+      --bg-1: #11151f;
+      --bg-2: #181e2c;
+      --border: rgba(212, 175, 55, 0.24);
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --gold: #d8b35a;
+      --gold-bright: #f2d27a;
+      --gold-dim: rgba(216, 179, 90, 0.14);
+      --dia: #4ea8ff;
+      --dia-dim: rgba(78, 168, 255, 0.14);
+      --text: #eef1f7;
+      --text-sub: #a0abbe;
+      --text-mute: #6b768c;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.14);
+
+      --t2-fg: #fecaca; --t2-bg: rgba(239, 68, 68, 0.28);  --t2-bd: rgba(248, 113, 113, 0.78);
+      --t1-fg: #e9d5ff; --t1-bg: rgba(168, 85, 247, 0.26); --t1-bd: rgba(192, 132, 252, 0.72);
+      --t6-fg: #86efac; --t6-bg: rgba(34, 197, 94, 0.20);  --t6-bd: rgba(74, 222, 128, 0.50);
+      --t5-fg: #93c5fd; --t5-bg: rgba(59, 130, 246, 0.22); --t5-bd: rgba(96, 165, 250, 0.55);
+      --t4-fg: #7dd3fc; --t4-bg: rgba(56, 189, 248, 0.18); --t4-bd: rgba(125, 211, 252, 0.48);
+      --t3-fg: #cbd5e1; --t3-bg: rgba(148, 163, 184, 0.16); --t3-bd: rgba(148, 163, 184, 0.42);
+      --r2-fg: #94a3b8; --r2-bg: rgba(100, 116, 139, 0.14); --r2-bd: rgba(100, 116, 139, 0.36);
+      --r1-fg: #94a3b8; --r1-bg: rgba(71, 85, 105, 0.14);   --r1-bd: rgba(71, 85, 105, 0.34);
+
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(216, 179, 90, 0.14), transparent 65%),
+        radial-gradient(ellipse 60% 40% at 95% 15%, rgba(78, 168, 255, 0.08), transparent 60%),
+        var(--bg-0);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 패스코드 잠금 오버레이 */
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background:
+        radial-gradient(ellipse 70% 50% at 50% 15%, rgba(216, 179, 90, 0.18), transparent 65%),
+        rgba(7, 9, 14, 0.98);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-overlay.active { display: flex; }
+    .auth-card {
+      width: 100%;
+      max-width: 370px;
+      background: linear-gradient(165deg, #171d2b, #0e121b);
+      border: 1px solid var(--gold);
+      border-radius: 16px;
+      padding: 26px 22px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .auth-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--gold), var(--gold-bright), var(--gold), transparent);
+    }
+    .auth-crest {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #3c2f14, #1b1509);
+      border: 1px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 0 22px rgba(216, 179, 90, 0.25);
+    }
+    .auth-title { font-size: 18px; font-weight: 800; color: var(--gold-bright); margin-bottom: 4px; }
+    .auth-sub { font-size: 12.5px; color: var(--text-sub); margin-bottom: 18px; }
+    .auth-input {
+      width: 100%;
+      height: 46px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.35em;
+      background: var(--bg-0);
+      color: var(--gold-bright);
+      border: 1px solid rgba(216, 179, 90, 0.45);
+      border-radius: 10px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+    .auth-input:focus { border-color: var(--gold-bright); box-shadow: 0 0 0 3px rgba(216, 179, 90, 0.2); }
+    .auth-btn {
+      width: 100%;
+      height: 44px;
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      background: linear-gradient(180deg, #d8b35a, #a98430);
+      color: #110d04;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .auth-btn:hover { filter: brightness(1.06); }
+    .auth-error { min-height: 18px; margin-top: 8px; font-size: 12px; color: #fca5a5; font-weight: 600; }
+    .auth-foot { margin-top: 10px; font-size: 11px; color: var(--text-mute); }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .shake { animation: shake 0.32s ease; }
+
+    .app-wrap {
+      max-width: min(96vw, 1560px);
+      margin: 0 auto;
+      padding: 12px 12px 72px;
+    }
+    .app-wrap.locked { display: none; }
+
+    /* 상단 헤더 */
+    .topbar {
+      background: linear-gradient(160deg, rgba(24, 30, 44, 0.96), rgba(13, 16, 24, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .topbar::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), var(--gold-bright), var(--gold), transparent);
+    }
+    .topbar-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-emblem {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3c2f14, #1b1509);
+      border: 1px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: inset 0 0 12px rgba(242, 210, 122, 0.25);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--gold-bright);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .brand-sub { font-size: 12px; color: var(--text-sub); }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .update-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-soft);
+      font-size: 11.5px;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+    .update-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+    .btn-lock {
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-sub);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-lock:hover { border-color: var(--gold); color: var(--gold-bright); }
+
+    /* 내 닉네임 필터 바 */
+    .my-picker-row {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-soft);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .picker-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .input-wrap { position: relative; flex: 1 1 160px; min-width: 140px; }
+    .input-wrap input,
+    .select-dark {
+      width: 100%;
+      height: 40px;
+      background: var(--bg-0);
+      color: var(--text);
+      border: 1px solid rgba(216, 179, 90, 0.32);
+      border-radius: var(--radius-sm);
+      padding: 0 12px;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input-wrap input:focus,
+    .select-dark:focus {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 2px rgba(216, 179, 90, 0.18);
+    }
+    .select-dark { flex: 1 1 170px; min-width: 150px; cursor: pointer; }
+    .btn-ghost {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-ghost:hover { border-color: var(--gold); color: var(--gold-bright); }
+
+    /* 내 요약 카드 */
+    .my-summary-card {
+      margin-top: 12px;
+      background: linear-gradient(135deg, rgba(216, 179, 90, 0.12), rgba(78, 168, 255, 0.08));
+      border: 1px solid rgba(216, 179, 90, 0.45);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+    .my-summary-card.active { display: block; }
+    .my-summary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .my-nick-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .my-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .my-stat-box {
+      background: rgba(9, 11, 16, 0.72);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+    }
+    .my-stat-label { font-size: 11px; color: var(--text-sub); margin-bottom: 3px; }
+    .my-stat-val { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+    .my-stat-sub { font-size: 11px; color: var(--text-mute); margin-top: 2px; }
+    .my-gear-strip {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .my-gear-chip {
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(9, 11, 16, 0.65);
+      border: 1px solid var(--border-soft);
+      color: var(--text-sub);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* 전체 요약 KPI 스트립 */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .kpi-card {
+      background: var(--bg-1);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--text-sub); }
+    .kpi-value { font-size: 18px; font-weight: 800; margin-top: 2px; color: var(--text); }
+    .kpi-value.gold { color: var(--gold-bright); }
+    .kpi-value.dia { color: var(--dia); }
+    .kpi-value.ok { color: var(--ok); }
+    .kpi-sub { font-size: 11px; color: var(--text-mute); margin-top: 2px; }
+
+    /* 3개 탭 네비게이션 */
+    .tabs-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      margin-top: 12px;
+      padding: 6px;
+      background: rgba(13, 16, 24, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .tab-btn {
+      position: relative;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-sub);
+      border-radius: 8px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      line-height: 1.2;
+      text-align: center;
+    }
+    .tab-btn .tab-ico { font-size: 15px; }
+    .tab-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--text); }
+    .tab-btn.active {
+      background: linear-gradient(180deg, rgba(216, 179, 90, 0.24), rgba(216, 179, 90, 0.1));
+      border-color: rgba(216, 179, 90, 0.58);
+      color: var(--gold-bright);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    /* 탭 패널 */
+    .tab-panel { display: none; margin-top: 12px; animation: fadeIn 0.18s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 공통 카드 & 툴바 */
+    .panel-card {
+      background: var(--bg-1);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+    .panel-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .notice-banner {
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      line-height: 1.45;
+    }
+    .notice-banner.info { background: var(--dia-dim); border: 1px solid rgba(78, 168, 255, 0.32); color: #bae6fd; }
+
+    /* 필터 툴바 */
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .filter-bar .select-dark { height: 36px; font-size: 12.5px; flex: 0 1 auto; min-width: 118px; }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 5px; }
+    .pill-btn {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-2);
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill-btn.active { background: var(--gold-dim); border-color: var(--gold); color: var(--gold-bright); }
+
+    /* 티어 범례 & 뱃지 */
+    .legend-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11.5px; color: var(--text-sub); margin-bottom: 10px; }
+    .tier-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .tier-T2 { color: var(--t2-fg); background: var(--t2-bg); border-color: var(--t2-bd); box-shadow: 0 0 8px rgba(239, 68, 68, 0.28); }
+    .tier-T1 { color: var(--t1-fg); background: var(--t1-bg); border-color: var(--t1-bd); box-shadow: 0 0 8px rgba(168, 85, 247, 0.25); }
+    .tier-T6 { color: var(--t6-fg); background: var(--t6-bg); border-color: var(--t6-bd); }
+    .tier-T5 { color: var(--t5-fg); background: var(--t5-bg); border-color: var(--t5-bd); }
+    .tier-T4 { color: var(--t4-fg); background: var(--t4-bg); border-color: var(--t4-bd); }
+    .tier-T3 { color: var(--t3-fg); background: var(--t3-bg); border-color: var(--t3-bd); }
+    .tier-R2 { color: var(--r2-fg); background: var(--r2-bg); border-color: var(--r2-bd); }
+    .tier-R1 { color: var(--r1-fg); background: var(--r1-bg); border-color: var(--r1-bd); }
+    .tier-영웅 { color: var(--t1-fg); background: var(--t1-bg); border-color: var(--t1-bd); box-shadow: 0 0 8px rgba(168, 85, 247, 0.25); }
+    .tier-희귀 { color: #93c5fd; background: rgba(59, 130, 246, 0.18); border-color: rgba(96, 165, 250, 0.45); }
+    .tier-재료, .tier-기타 { color: #fcd34d; background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.48); }
+    .tier-empty { color: var(--text-mute); background: rgba(255, 255, 255, 0.03); border-color: rgba(255, 255, 255, 0.06); font-weight: 500; }
+
+    /* 영웅 스킬북 보유 현황 배지 */
+    .skill-badge-group { display: inline-flex; align-items: flex-start; justify-content: center; gap: 4px; flex-wrap: wrap; }
+    .skill-badge-cell { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; }
+    .skill-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .skill-hero {
+      color: var(--t1-fg);
+      background: var(--t1-bg);
+      border-color: var(--t1-bd);
+      box-shadow: 0 0 8px rgba(168, 85, 247, 0.24);
+      cursor: help;
+    }
+    .skill-none {
+      color: #94a3b8;
+      background: rgba(148, 163, 184, 0.12);
+      border-color: rgba(148, 163, 184, 0.30);
+      font-weight: 600;
+    }
+
+    .source-tag { display: block; font-size: 10px; color: var(--text-sub); margin-top: 2px; white-space: nowrap; }
+    .source-tag.src-분배 { color: #f59e0b; font-weight: 700; }
+    .source-tag.src-개인 { color: #94a3b8; }
+    .source-tag.src-제작 { color: #38bdf8; }
+    .source-tag.src-귀속 { color: #c084fc; }
+
+    /* 직책 & 직업 & 분류 뱃지 */
+    .role-badge { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+    .role-길드장 { background: rgba(242, 210, 122, 0.2); color: var(--gold-bright); border: 1px solid rgba(242, 210, 122, 0.5); }
+    .role-부길드장 { background: rgba(192, 132, 252, 0.18); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.45); }
+    .role-공대장 { background: rgba(78, 168, 255, 0.15); color: #93c5fd; border: 1px solid rgba(78, 168, 255, 0.35); }
+    .role-길드원 { background: rgba(255, 255, 255, 0.06); color: var(--text-sub); border: 1px solid rgba(255, 255, 255, 0.1); }
+
+    .job-badge { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+    .job-나이트 { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.45); }
+    .job-버서커 { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .job-어쌔신 { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.45); }
+    .job-레인저 { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .job-엘리멘탈리스트 { background: rgba(6, 182, 212, 0.18); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.45); }
+    .job-오라클 { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .job-블레스드 { background: rgba(236, 72, 153, 0.18); color: #f9a8d4; border: 1px solid rgba(236, 72, 153, 0.45); }
+    .job-아티산 { background: rgba(249, 115, 22, 0.18); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.45); }
+    .job-미입력 { background: rgba(255, 255, 255, 0.05); color: var(--text-mute); border: 1px solid rgba(255, 255, 255, 0.12); }
+    .pill-btn.job-zero { opacity: 0.48; }
+
+    .cat-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .cat-gear { background: var(--dia-dim); color: #93c5fd; border: 1px solid rgba(78, 168, 255, 0.4); }
+    .cat-skillbook { background: rgba(168, 85, 247, 0.2); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.45); }
+    .cat-skill { background: rgba(56, 189, 248, 0.15); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .cat-material { background: rgba(245, 158, 11, 0.15); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.38); }
+
+    .status-badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .st-internal { background: var(--dia-dim); color: #93c5fd; border: 1px solid rgba(78, 168, 255, 0.45); }
+    .st-done { background: var(--ok-bg); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
+
+    /* 규칙 카드 & 주간 정기 일정 */
+    .rules-quick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .rules-quick-card { background: linear-gradient(160deg, rgba(216, 179, 90, 0.11), rgba(17, 21, 31, 0.94)); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .rules-quick-label { font-size: 11px; color: var(--text-sub); margin-bottom: 3px; }
+    .rules-quick-val { font-size: 14px; font-weight: 800; color: var(--gold-bright); line-height: 1.3; }
+    .rules-quick-sub { font-size: 11px; color: var(--text-sub); margin-top: 4px; line-height: 1.35; }
+    .rule-card { background: var(--bg-2); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); padding: 13px 14px; margin-bottom: 10px; }
+    .rule-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .rule-title { font-size: 14.5px; font-weight: 800; color: var(--gold-bright); }
+    .rule-list { margin: 0; padding-left: 18px; color: var(--text); font-size: 13px; }
+    .rule-list li { margin-bottom: 6px; line-height: 1.55; }
+
+    .weekly-schedule-card {
+      background: linear-gradient(165deg, rgba(24, 30, 44, 0.96), rgba(13, 17, 26, 0.98));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px 14px;
+      margin-bottom: 12px;
+    }
+    .weekly-sched-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .weekly-sched-title { font-size: 14.5px; font-weight: 800; color: var(--gold-bright); }
+    .weekly-sched-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .weekly-day-card {
+      background: rgba(9, 11, 16, 0.68);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 10px 12px;
+      min-width: 0;
+    }
+    .weekly-day-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .weekly-day-name { font-size: 13.5px; font-weight: 800; color: var(--gold-bright); }
+    .weekly-day-time {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--dia-dim);
+      border: 1px solid rgba(78, 168, 255, 0.36);
+      color: #93c5fd;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .weekly-day-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+    .weekly-step-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      word-break: keep-all;
+    }
+    .weekly-step-chip.is-highlight {
+      background: var(--gold-dim);
+      border-color: rgba(216, 179, 90, 0.42);
+      color: var(--gold-bright);
+    }
+    .weekly-step-arrow { color: var(--gold); font-weight: 800; font-size: 12px; flex-shrink: 0; }
+    .weekly-off-bar {
+      margin-top: 10px;
+      padding: 8px 11px;
+      border-radius: 7px;
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px dashed rgba(148, 163, 184, 0.3);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 10px;
+      font-size: 12px;
+    }
+    .weekly-off-days { font-weight: 700; color: var(--text); }
+    .weekly-off-note { color: var(--text-sub); }
+    .weekly-footer-note { margin-top: 8px; font-size: 11.5px; color: var(--text-sub); line-height: 1.45; }
+
+    /* 데이터 테이블 */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      background: var(--bg-0);
+    }
+    table.data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+    table.data-table th, table.data-table td {
+      padding: 9px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      text-align: center;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    table.data-table thead th {
+      background: #151b28;
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 11.5px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      border-bottom: 1px solid var(--border);
+    }
+    table.data-table tbody tr:hover td { background: rgba(255, 255, 255, 0.03); }
+    table.data-table tbody tr.row-me td { background: rgba(216, 179, 90, 0.13) !important; }
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      background: #0f131d;
+      text-align: left !important;
+      border-right: 1px solid var(--border-soft);
+      min-width: 126px;
+    }
+    thead .sticky-col { z-index: 5; background: #151b28; }
+    tr.row-me .sticky-col { background: #221f18 !important; }
+    .nick-cell { display: flex; flex-direction: column; gap: 2px; }
+    .nick-main { font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 4px; }
+    .nick-meta { font-size: 11px; color: var(--text-sub); display: flex; align-items: center; gap: 4px; }
+    .cp-num { font-weight: 800; color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+    .winner-cell { font-weight: 800; color: var(--gold-bright); }
+
+    .empty-msg { text-align: center; padding: 24px 12px; color: var(--text-mute); font-size: 13px; }
+    .footer-note { margin-top: 22px; text-align: center; font-size: 11.5px; color: var(--text-mute); }
+
+    @media (min-width: 721px) {
+      #gearTable th, #gearTable td { padding: 8px 5px; }
+      #gearTable .sticky-col { padding-left: 10px; padding-right: 10px; }
+    }
+
+    @media (max-width: 720px) {
+      .app-wrap { max-width: 100%; padding: 8px 8px 64px; }
+      .topbar { padding: 12px; }
+      .brand-title { font-size: 16px; }
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-strip .kpi-card:last-child { grid-column: 1 / -1; }
+      .my-grid { grid-template-columns: 1fr; }
+      .rules-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .weekly-sched-grid { grid-template-columns: 1fr; }
+      .weekly-sched-head { align-items: flex-start; }
+      .weekly-off-bar { flex-direction: column; align-items: flex-start; gap: 4px; }
+      .weekly-step-chip { font-size: 11.5px; padding: 3px 7px; }
+      .my-picker-row { grid-template-columns: 1fr; }
+      .sticky-col { min-width: 112px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 길드원 전용 접속 잠금 오버레이 -->
+  <div id="authOverlay" class="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <form id="authForm" class="auth-card" autocomplete="off">
+      <div class="auth-crest">🔐</div>
+      <div id="authTitle" class="auth-title">[핫식스] 길드원 전용</div>
+      <div id="authHint" class="auth-sub">접속 패스코드를 입력해 주세요.</div>
+      <input
+        id="authInput"
+        class="auth-input"
+        type="password"
+        inputmode="numeric"
+        maxlength="16"
+        placeholder="••••"
+        aria-label="길드 접속 패스코드"
+        required
+      />
+      <button type="submit" class="auth-btn">입장하기</button>
+      <div id="authError" class="auth-error"></div>
+      <div class="auth-foot">최초 1회 인증 시 이 기기에 자동 저장됩니다 · 길드원 조회 전용</div>
+    </form>
+  </div>
+
+  <div id="appWrap" class="app-wrap">
+    <!-- 공통 상단 헤더 -->
+    <header class="topbar">
+      <div class="topbar-head">
+        <div class="brand">
+          <div class="brand-emblem">⚔️</div>
+          <div>
+            <div class="brand-title">
+              <span id="guildBadge">[핫식스]</span>
+              <span>길드 현황판</span>
+            </div>
+            <div class="brand-sub" id="gameSubtitle">제우스: 오만의 신 · 장비 현황 · 분배 이력 · 규칙 (조회 전용)</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div class="update-pill">
+            <span class="update-dot"></span>
+            <span>업데이트 <strong id="updatedAtText">-</strong></span>
+          </div>
+          <button id="manualLockBtn" class="btn-lock" type="button" style="display:none;" title="다시 잠그기">🔒 잠금</button>
+        </div>
+      </div>
+
+      <!-- 내 닉네임 검색 / 선택 필터 -->
+      <div class="my-picker-row">
+        <div class="picker-group">
+          <div class="input-wrap">
+            <input id="nickSearchInput" type="search" placeholder="🔎 닉네임 / 품목 / 보스 검색" autocomplete="off" />
+          </div>
+          <select id="nickSelect" class="select-dark" aria-label="내 닉네임 선택">
+            <option value="">👤 내 닉네임 선택 (전체 보기)</option>
+          </select>
+        </div>
+        <button id="clearNickBtn" class="btn-ghost" type="button">초기화</button>
+      </div>
+
+      <!-- 선택 시 표시되는 내 요약 카드 -->
+      <section id="mySummaryCard" class="my-summary-card" aria-live="polite"></section>
+    </header>
+
+    <!-- 전체 요약 KPI -->
+    <section class="kpi-strip" id="kpiStrip"></section>
+
+    <!-- 3개 공개 탭 -->
+    <nav class="tabs-bar" role="tablist">
+      <button class="tab-btn active" data-tab="gear" role="tab" aria-selected="true">
+        <span class="tab-ico">🛡️</span><span>장비 현황</span>
+      </button>
+      <button class="tab-btn" data-tab="drops" role="tab" aria-selected="false">
+        <span class="tab-ico">💎</span><span>분배 이력</span>
+      </button>
+      <button class="tab-btn" data-tab="rules" role="tab" aria-selected="false">
+        <span class="tab-ico">📜</span><span>규칙</span>
+      </button>
+    </nav>
+
+    <!-- 탭 1: 장비 현황 -->
+    <section id="tab-gear" class="tab-panel active">
+      <div class="panel-card">
+        <div class="panel-title-row">
+          <div class="panel-title">🛡️ 길드원 성장도 &amp; 12부위 장비 현황</div>
+          <span style="font-size:11.5px; color:var(--text-sub);" id="gearCountInfo"></span>
+        </div>
+
+        <div class="notice-banner info">
+          <span>📅</span>
+          <span>길드원 명단 및 전투력(성장도)은 <strong>매주 일요일 정기 갱신 (주 1회)</strong>됩니다. (최종 명단 갱신: <strong id="membersUpdatedAtText">-</strong>)</span>
+        </div>
+
+        <div class="legend-row">
+          <span>등급 서열(높음→낮음):</span>
+          <span class="tier-badge tier-T2">영웅 T2</span>
+          <span style="color:var(--text-mute);">&gt;</span>
+          <span class="tier-badge tier-T1">영웅 T1</span>
+          <span style="color:var(--text-mute);">&gt;</span>
+          <span class="tier-badge tier-T6">희귀 T6</span>
+          <span style="color:var(--text-mute);">&gt;</span>
+          <span class="tier-badge tier-T5">희귀 T5</span>
+          <span style="color:var(--text-mute);">&gt;</span>
+          <span class="tier-badge tier-T4">희귀 T4</span>
+          <span style="color:var(--text-mute);">&gt;</span>
+          <span class="tier-badge tier-T3">희귀 T3</span>
+          <span style="color:var(--text-mute);">&gt;</span>
+          <span class="tier-badge tier-R2">희귀 T2</span>
+          <span style="margin-left:4px;">출처: <strong style="color:#f59e0b;">(분배)</strong> (개인) (제작) (귀속)</span>
+        </div>
+
+        <div id="gearEmptyNotice" class="notice-banner info" style="display:none;">
+          <span>ℹ️</span>
+          <span>등록된 개인 장비 데이터가 아직 없습니다. 데이터가 반영되면 12부위 티어 뱃지와 출처 태그가 자동 표시됩니다.</span>
+        </div>
+
+        <div class="filter-bar">
+          <div class="pill-group" id="gearJobPills"></div>
+        </div>
+
+        <div class="filter-bar">
+          <select id="gearSlotFilter" class="select-dark" aria-label="부위 필터">
+            <option value="">전체 12부위</option>
+          </select>
+          <select id="gearTierFilter" class="select-dark" aria-label="티어 필터">
+            <option value="">전체 티어</option>
+            <optgroup label="영웅 등급 (상위)">
+              <option value="T2">영웅 T2 (최상위·빨강)</option>
+              <option value="T1">영웅 T1 (보라)</option>
+            </optgroup>
+            <optgroup label="희귀 등급 (기본)">
+              <option value="T6">희귀 T6 (초록)</option>
+              <option value="T5">희귀 T5 (파랑)</option>
+              <option value="T4">희귀 T4 (하늘)</option>
+              <option value="T3">희귀 T3 (은회)</option>
+              <option value="R2">희귀 T2 (연회)</option>
+              <option value="R1">희귀 T1 (연회)</option>
+            </optgroup>
+            <option value="EMPTY">미입력</option>
+          </select>
+          <select id="gearSourceFilter" class="select-dark" aria-label="출처 필터">
+            <option value="">전체 출처</option>
+            <option value="분배">(분배)</option>
+            <option value="개인">(개인)</option>
+            <option value="제작">(제작)</option>
+            <option value="귀속">(귀속)</option>
+          </select>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table" id="gearTable">
+            <thead id="gearThead"></thead>
+            <tbody id="gearTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 탭 2: 분배 이력 (분배 완료 최소 정보 · 조회 전용) -->
+    <section id="tab-drops" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-title-row">
+          <div class="panel-title">💎 보스 아이템 분배 이력</div>
+          <span style="font-size:11.5px; color:var(--text-sub);" id="dropsCountInfo"></span>
+        </div>
+
+        <div class="notice-banner info">
+          <span>📋</span>
+          <span><strong>분배 완료</strong>된 아이템의 기본 이력(날짜 · 보스 · 품목 · 등급 · 분류 · 수령자)을 조회 전용으로 표시합니다.</span>
+        </div>
+
+        <div class="filter-bar">
+          <div class="pill-group" id="dropCategoryPills">
+            <button type="button" class="pill-btn active" data-drop-cat="">전체</button>
+            <button type="button" class="pill-btn" data-drop-cat="gear">🛡️ 장비</button>
+            <button type="button" class="pill-btn" data-drop-cat="skillbook">👑 영웅 스킬북</button>
+            <button type="button" class="pill-btn" data-drop-cat="skill">📘 스킬 강화서</button>
+            <button type="button" class="pill-btn" data-drop-cat="material">🧩 재료/기타</button>
+          </div>
+          <select id="dropTierFilter" class="select-dark" aria-label="등급 필터">
+            <option value="">전체 등급</option>
+            <optgroup label="영웅 등급">
+              <option value="T2">영웅 T2</option>
+              <option value="T1">영웅 T1</option>
+              <option value="영웅">영웅 스킬북</option>
+            </optgroup>
+            <optgroup label="희귀 등급">
+              <option value="T6">희귀 T6</option>
+              <option value="T5">희귀 T5</option>
+              <option value="T4">희귀 T4</option>
+              <option value="T3">희귀 T3</option>
+              <option value="희귀">희귀 강화서</option>
+            </optgroup>
+          </select>
+          <select id="dropBossFilter" class="select-dark" aria-label="보스 필터">
+            <option value="">전체 보스</option>
+          </select>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table" id="dropsTable">
+            <thead>
+              <tr>
+                <th>날짜</th>
+                <th>보스</th>
+                <th style="text-align:left;">품목</th>
+                <th>등급</th>
+                <th>분류</th>
+                <th>수령자</th>
+              </tr>
+            </thead>
+            <tbody id="dropsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 탭 3: 규칙 -->
+    <section id="tab-rules" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-title-row">
+          <div class="panel-title">📜 길드 라인 운영 및 분배 규정</div>
+          <span class="status-badge st-done" id="rulesVersionBadge">확정</span>
+        </div>
+        <div id="rulesQuickGrid" class="rules-quick-grid"></div>
+        <div id="weeklyScheduleCard" class="weekly-schedule-card" style="display:none;"></div>
+        <div id="rulesSections"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title-row">
+          <div class="panel-title">💎 티어별 분배 기준표</div>
+        </div>
+        <div class="notice-banner info" id="bloodPriceNote"></div>
+        <div class="table-scroll">
+          <table class="data-table" id="bloodPriceTable">
+            <thead id="bloodPriceThead"></thead>
+            <tbody id="bloodPriceTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      <span id="footerText"></span> · 길드원 조회 전용
+    </footer>
+  </div>
+
+  <script>
+    const DATA = {
+  "meta": {
+    "guild_name": "핫식스",
+    "game_title": "제우스: 오만의 신",
+    "guild_total": 21,
+    "built_at": "2027-01-03 00:26",
+    "members_updated_at": "2027-01-03 00:25",
+    "drops_updated_at": "2027-01-03 00:25",
+    "gear_slots": [
+      "무기",
+      "보조무기",
+      "투구",
+      "상의",
+      "장갑",
+      "하의",
+      "신발",
+      "망토",
+      "귀걸이",
+      "목걸이",
+      "반지",
+      "벨트"
+    ],
+    "valid_tiers": [
+      "T2",
+      "T1",
+      "T6",
+      "T5",
+      "T4",
+      "T3",
+      "R2",
+      "R1"
+    ],
+    "valid_sources": [
+      "분배",
+      "개인",
+      "제작",
+      "귀속"
+    ],
+    "valid_jobs": [
+      "나이트",
+      "버서커",
+      "어쌔신",
+      "레인저",
+      "엘리멘탈리스트",
+      "오라클",
+      "블레스드",
+      "아티산"
+    ]
+  },
+  "access_control": {
+    "enabled": true,
+    "hash": "5f43be4b3c16e8b1",
+    "hint": "핫식스 길드원 전용 접속 코드 (공지방 참고)"
+  },
+  "members": [
+    {
+      "rank": 1,
+      "nickname": "장축",
+      "role": "길드장",
+      "job": "아티산",
+      "level": 81,
+      "cp": 177941,
+      "gear_updated_at": "2026-12-30",
+      "gear": {
+        "무기": {
+          "tier": "T2",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T2",
+          "source": "분배"
+        },
+        "상의": {
+          "tier": "T2",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T1",
+          "source": "분배"
+        },
+        "목걸이": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T1",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [
+          "골드 밤!"
+        ],
+        "passive": [
+          "머천트 인듀어런스"
+        ],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 2,
+      "nickname": "해염",
+      "role": "길드원",
+      "job": "엘리멘탈리스트",
+      "level": 78,
+      "cp": 144963,
+      "gear_updated_at": "2027-01-01",
+      "gear": {
+        "무기": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "투구": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "상의": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "장갑": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T1",
+          "source": "분배"
+        },
+        "신발": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T5",
+          "source": "분배"
+        },
+        "반지": {
+          "tier": "T5",
+          "source": "분배"
+        },
+        "벨트": {
+          "tier": "T4",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [
+          "스펠 오버로드"
+        ],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 3,
+      "nickname": "킹력왕",
+      "role": "공대장",
+      "job": "어쌔신",
+      "level": 77,
+      "cp": 137133,
+      "gear_updated_at": "2026-12-30",
+      "gear": {
+        "무기": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "장갑": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "하의": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "귀걸이": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "목걸이": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "반지": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T6",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [
+          "베일 스텝"
+        ],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 4,
+      "nickname": "봉두르",
+      "role": "공대장",
+      "job": "버서커",
+      "level": 80,
+      "cp": 136179,
+      "gear_updated_at": "2026-12-24",
+      "gear": {
+        "무기": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T2",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "벨트": {
+          "tier": "T6",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [
+          "워 플로우"
+        ],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 5,
+      "nickname": "설백화",
+      "role": "길드원",
+      "job": "엘리멘탈리스트",
+      "level": 76,
+      "cp": 130109,
+      "gear_updated_at": "2026-12-29",
+      "gear": {
+        "무기": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T4",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 6,
+      "nickname": "비브다",
+      "role": "공대장",
+      "job": "아티산",
+      "level": 77,
+      "cp": 124560,
+      "gear_updated_at": "2026-12-30",
+      "gear": {
+        "무기": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T5",
+          "source": "분배"
+        },
+        "장갑": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "반지": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T6",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 7,
+      "nickname": "얼터",
+      "role": "길드원",
+      "job": "레인저",
+      "level": 75,
+      "cp": 124124,
+      "gear_updated_at": "2026-12-30",
+      "gear": {
+        "무기": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T3",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T4",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [
+          "헌팅 포커스"
+        ],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 8,
+      "nickname": "담운",
+      "role": "길드원",
+      "job": "어쌔신",
+      "level": 76,
+      "cp": 122371,
+      "gear_updated_at": "2026-12-28",
+      "gear": {
+        "무기": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T5",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [
+          "베일 스텝"
+        ],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 9,
+      "nickname": "콩달",
+      "role": "길드원",
+      "job": "레인저",
+      "level": 75,
+      "cp": 120792,
+      "gear_updated_at": "2026-12-30",
+      "gear": {
+        "무기": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T4",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 10,
+      "nickname": "마식",
+      "role": "길드원",
+      "job": "레인저",
+      "level": 75,
+      "cp": 118158,
+      "gear_updated_at": "2027-01-01",
+      "gear": {
+        "무기": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T4",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 11,
+      "nickname": "정예",
+      "role": "길드원",
+      "job": "블레스드",
+      "level": 76,
+      "cp": 115031,
+      "gear_updated_at": "2026-12-23",
+      "gear": {
+        "무기": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T4",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 12,
+      "nickname": "채월야",
+      "role": "공대장",
+      "job": "엘리멘탈리스트",
+      "level": 74,
+      "cp": 114544,
+      "gear_updated_at": "2026-12-25",
+      "gear": {
+        "무기": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T5",
+          "source": "분배"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T6",
+          "source": "분배"
+        }
+      },
+      "hero_skills": {
+        "active": [],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 13,
+      "nickname": "이쑤신장녀",
+      "role": "공대장",
+      "job": "어쌔신",
+      "level": 75,
+      "cp": 114406,
+      "gear_updated_at": "2026-12-27",
+      "gear": {
+        "무기": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "보조무기": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "하의": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T5",
+          "source": "분배"
+        },
+        "반지": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T5",
+          "source": "분배"
+        }
+      },
+      "hero_skills": {
+        "active": [],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 14,
+      "nickname": "뇌운",
+      "role": "부길드장",
+      "job": "아티산",
+      "level": 74,
+      "cp": 106372,
+      "gear_updated_at": "2027-01-01",
+      "gear": {
+        "무기": {
+          "tier": "T1",
+          "source": "분배"
+        },
+        "보조무기": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "투구": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T5",
+          "source": "분배"
+        },
+        "장갑": {
+          "tier": "T5",
+          "source": "분배"
+        },
+        "하의": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T4",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 15,
+      "nickname": "극뢰",
+      "role": "부길드장",
+      "job": "레인저",
+      "level": 74,
+      "cp": 104445,
+      "gear_updated_at": "2026-12-27",
+      "gear": {
+        "무기": {
+          "tier": "T1",
+          "source": "분배"
+        },
+        "보조무기": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T5",
+          "source": "분배"
+        },
+        "상의": {
+          "tier": "T5",
+          "source": "분배"
+        },
+        "장갑": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T4",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [
+          "헌팅 포커스"
+        ],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 16,
+      "nickname": "슬콩",
+      "role": "공대장",
+      "job": "레인저",
+      "level": 74,
+      "cp": 102162,
+      "gear_updated_at": "2026-12-30",
+      "gear": {
+        "무기": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "보조무기": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T4",
+          "source": "분배"
+        },
+        "벨트": {
+          "tier": "T4",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 17,
+      "nickname": "여너기",
+      "role": "공대장",
+      "job": "오라클",
+      "level": 72,
+      "cp": 100930,
+      "gear_updated_at": "2027-01-02",
+      "gear": {
+        "무기": {
+          "tier": "T6",
+          "source": "분배"
+        },
+        "보조무기": {
+          "tier": "T1",
+          "source": "분배"
+        },
+        "투구": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T4",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [],
+        "passive": [
+          "그레이스 익스플로전"
+        ],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 18,
+      "nickname": "늙구피",
+      "role": "부길드장",
+      "job": "어쌔신",
+      "level": 72,
+      "cp": 99484,
+      "gear_updated_at": "2027-01-01",
+      "gear": {
+        "무기": {
+          "tier": "T5",
+          "source": "분배"
+        },
+        "보조무기": {
+          "tier": "T5",
+          "source": "분배"
+        },
+        "투구": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T4",
+          "source": "분배"
+        },
+        "신발": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T4",
+          "source": "분배"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "분배"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T4",
+          "source": "분배"
+        },
+        "벨트": {
+          "tier": "T4",
+          "source": "분배"
+        }
+      },
+      "hero_skills": {
+        "active": [],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 19,
+      "nickname": "뢰미넴",
+      "role": "공대장",
+      "job": "블레스드",
+      "level": 72,
+      "cp": 89081,
+      "gear_updated_at": "2026-12-28",
+      "gear": {
+        "무기": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T4",
+          "source": "분배"
+        },
+        "하의": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "R2",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T3",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T4",
+          "source": "분배"
+        }
+      },
+      "hero_skills": {
+        "active": [
+          "플레일 템포"
+        ],
+        "passive": [],
+        "distributed_active": [
+          "플레일 템포"
+        ],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 20,
+      "nickname": "베놈",
+      "role": "공대장",
+      "job": "레인저",
+      "level": 69,
+      "cp": 81341,
+      "gear_updated_at": "2026-12-31",
+      "gear": {
+        "무기": {
+          "tier": "T1",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T6",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T4",
+          "source": "분배"
+        },
+        "상의": {
+          "tier": "T3",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T4",
+          "source": "분배"
+        },
+        "하의": {
+          "tier": "T4",
+          "source": "분배"
+        },
+        "신발": {
+          "tier": "T3",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T3",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T4",
+          "source": "분배"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "분배"
+        },
+        "반지": {
+          "tier": "R2",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T4",
+          "source": "분배"
+        }
+      },
+      "hero_skills": {
+        "active": [],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    },
+    {
+      "rank": 21,
+      "nickname": "소주러버",
+      "role": "공대장",
+      "job": "레인저",
+      "level": 69,
+      "cp": 77246,
+      "gear_updated_at": "2026-12-30",
+      "gear": {
+        "무기": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "보조무기": {
+          "tier": "T5",
+          "source": "개인"
+        },
+        "투구": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "상의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "장갑": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "하의": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "신발": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "망토": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "귀걸이": {
+          "tier": "T3",
+          "source": "개인"
+        },
+        "목걸이": {
+          "tier": "T4",
+          "source": "개인"
+        },
+        "반지": {
+          "tier": "T3",
+          "source": "개인"
+        },
+        "벨트": {
+          "tier": "T3",
+          "source": "개인"
+        }
+      },
+      "hero_skills": {
+        "active": [],
+        "passive": [],
+        "distributed_active": [],
+        "distributed_passive": [],
+        "checked": true
+      },
+      "skillbook": []
+    }
+  ],
+  "drops": [
+    {
+      "id": "DROP-261221-01",
+      "date": "2026-12-21 08:00",
+      "boss": "고트시스",
+      "item_name": "숭고한 귀걸이",
+      "tier": "T5",
+      "category": "gear",
+      "winner": "채월야",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-02",
+      "date": "2026-12-21 08:00",
+      "boss": "고트시스",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "뇌운",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-03",
+      "date": "2026-12-21 08:00",
+      "boss": "베딕스",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "슬콩",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-04",
+      "date": "2026-12-21 08:00",
+      "boss": "알라스토르",
+      "item_name": "숭고한 상의",
+      "tier": "T5",
+      "category": "gear",
+      "winner": "뇌운",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-05",
+      "date": "2026-12-21 08:00",
+      "boss": "아모르포스",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "뢰미넴",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-06",
+      "date": "2026-12-21 08:00",
+      "boss": "아모르포스",
+      "item_name": "축복의 사슬검",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "채월야",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-07",
+      "date": "2026-12-21 08:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 한손검",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "봉두르",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-08",
+      "date": "2026-12-21 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "영광의 장갑",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "뢰미넴",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-09",
+      "date": "2026-12-21 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "스킬 비전: 희귀 패시브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "봉두르",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-10",
+      "date": "2026-12-21 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "타르타로스 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-11",
+      "date": "2026-12-21 11:00",
+      "boss": "키니 러우리",
+      "item_name": "영광의 허리띠",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "뢰미넴",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-12",
+      "date": "2026-12-21 11:00",
+      "boss": "이오칸토스",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "극뢰",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-17",
+      "date": "2026-12-21 16:00",
+      "boss": "트라손",
+      "item_name": "축복의 귀걸이",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "베놈",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-18",
+      "date": "2026-12-21 16:00",
+      "boss": "아모르포스",
+      "item_name": "축복의 마법서",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "베놈",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-20",
+      "date": "2026-12-21 23:00",
+      "boss": "거인의 세번째 손",
+      "item_name": "위대한 목걸이",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "킹력왕",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261221-22",
+      "date": "2026-12-21 23:00",
+      "boss": "트리포크",
+      "item_name": "위대한 팔찌",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "여너기",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261222-01",
+      "date": "2026-12-22 00:00",
+      "boss": "고트시스",
+      "item_name": "위대한 망토",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "킹력왕",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261222-06",
+      "date": "2026-12-22 08:00",
+      "boss": "트라손",
+      "item_name": "축복의 목걸이",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "채월야",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261222-07",
+      "date": "2026-12-22 08:00",
+      "boss": "아모르포스",
+      "item_name": "축복의 조준경",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "슬콩",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261222-11",
+      "date": "2026-12-22 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "헌팅 포커스 (영웅 액티브 · 레인저)",
+      "tier": "영웅",
+      "category": "skillbook",
+      "winner": "극뢰",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261222-12",
+      "date": "2026-12-22 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "타르타로스 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261222-13",
+      "date": "2026-12-22 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "영광의 투구",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "베놈",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261222-19",
+      "date": "2026-12-22 16:00",
+      "boss": "아모르포스",
+      "item_name": "축복의 소형방패",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "여너기",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261222-20",
+      "date": "2026-12-22 23:00",
+      "boss": "거인의 세번째 손",
+      "item_name": "위대한 목걸이",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "비브다",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261222-25",
+      "date": "2026-12-22 23:00",
+      "boss": "이오칸토스",
+      "item_name": "영광의 사슬검",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "늙구피",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-02",
+      "date": "2026-12-23 00:00",
+      "boss": "고트시스",
+      "item_name": "숭고한 허리띠",
+      "tier": "T5",
+      "category": "gear",
+      "winner": "채월야",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-05",
+      "date": "2026-12-23 01:00",
+      "boss": "[길드 레이드] 메데이아",
+      "item_name": "찬란한 사슬검 (캐릭터)",
+      "tier": "T5",
+      "category": "gear",
+      "winner": "늙구피",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-07",
+      "date": "2026-12-23 08:00",
+      "boss": "알라스토르",
+      "item_name": "숭고한 장갑",
+      "tier": "T5",
+      "category": "gear",
+      "winner": "이쑤신장녀",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-08",
+      "date": "2026-12-23 08:00",
+      "boss": "트라손",
+      "item_name": "영광의 망토",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "늙구피",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-09",
+      "date": "2026-12-23 08:00",
+      "boss": "아모르포스",
+      "item_name": "축복의 보주",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "봉두르",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-M01",
+      "date": "2026-12-22 23:00",
+      "boss": "미상",
+      "item_name": "숭고한 단검",
+      "tier": "T5",
+      "category": "gear",
+      "winner": "늙구피",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-13",
+      "date": "2026-12-23 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "타르타로스 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-14",
+      "date": "2026-12-23 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "영광의 허리띠",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "늙구피",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-15",
+      "date": "2026-12-23 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "스킬 비전: 희귀 패시브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-M02",
+      "date": "2026-12-23 21:06",
+      "boss": "아라크네",
+      "item_name": "수호자의 귀걸이",
+      "tier": "T1",
+      "category": "gear",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-M03",
+      "date": "2026-12-23 21:33",
+      "boss": "아라크네",
+      "item_name": "아라크네의 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-M04",
+      "date": "2026-12-23 21:33",
+      "boss": "아라크네",
+      "item_name": "스킬 비전: 영웅 액티브 (1)",
+      "tier": "영웅",
+      "category": "skill",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-M05",
+      "date": "2026-12-23 23:22",
+      "boss": "트리포크",
+      "item_name": "위대한 반지",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "봉두르",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-23",
+      "date": "2026-12-23 23:00",
+      "boss": "거인의 세번째 손",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "뇌운",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261223-24",
+      "date": "2026-12-23 23:00",
+      "boss": "거인의 세번째 손",
+      "item_name": "위대한 단검",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "이쑤신장녀",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-01",
+      "date": "2026-12-24 00:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 활",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "킹력왕",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-02",
+      "date": "2026-12-24 00:00",
+      "boss": "크리소파고스",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "극뢰",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-03",
+      "date": "2026-12-24 00:00",
+      "boss": "아모르포스",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "극뢰",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-04",
+      "date": "2026-12-24 00:00",
+      "boss": "트라손",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "뇌운",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-05",
+      "date": "2026-12-24 00:00",
+      "boss": "알라스토르",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "극뢰",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-07",
+      "date": "2026-12-24 00:00",
+      "boss": "베딕스",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "극뢰",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-08",
+      "date": "2026-12-24 08:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 상의",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "설백호",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-09",
+      "date": "2026-12-24 08:00",
+      "boss": "아모르포스",
+      "item_name": "축복의 철퇴",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "봉두르",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-11",
+      "date": "2026-12-24 08:00",
+      "boss": "고트시스",
+      "item_name": "위대한 장갑",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "킹력왕",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-12",
+      "date": "2026-12-24 08:00",
+      "boss": "고트시스",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "뇌운",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-14",
+      "date": "2026-12-24 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "타르타로스 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "해염",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-15",
+      "date": "2026-12-24 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "스킬 비전: 희귀 패시브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "해염",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-16",
+      "date": "2026-12-24 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "영광의 목걸이",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "베놈",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-20",
+      "date": "2026-12-24 16:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 단검",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "늙구피",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-23",
+      "date": "2026-12-24 16:00",
+      "boss": "알라스토르",
+      "item_name": "숭고한 상의",
+      "tier": "T5",
+      "category": "gear",
+      "winner": "비브다",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-26",
+      "date": "2026-12-24 16:00",
+      "boss": "고트시스",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "늙구피",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-27",
+      "date": "2026-12-24 21:00",
+      "boss": "아르고스",
+      "item_name": "아르고스 특수 신탁 상자 (캐릭터 귀속)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "늙구피",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-28",
+      "date": "2026-12-24 21:00",
+      "boss": "아르고스",
+      "item_name": "스킬 비전: 영웅 액티브 (1)",
+      "tier": "영웅",
+      "category": "skill",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-29",
+      "date": "2026-12-24 21:00",
+      "boss": "아르고스",
+      "item_name": "그레이스 익스플로전 (영웅 패시브 · 오라클)",
+      "tier": "영웅",
+      "category": "skillbook",
+      "winner": "여너기",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-30",
+      "date": "2026-12-24 21:00",
+      "boss": "아르고스",
+      "item_name": "아르고스의 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261224-31",
+      "date": "2026-12-24 23:00",
+      "boss": "거인의 세번째 손",
+      "item_name": "위대한 보주",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "여너기",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261225-02",
+      "date": "2026-12-25 00:00",
+      "boss": "고트시스",
+      "item_name": "숭고한 목걸이",
+      "tier": "T5",
+      "category": "gear",
+      "winner": "이쑤신장녀",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261225-07",
+      "date": "2026-12-25 00:00",
+      "boss": "트라손",
+      "item_name": "축복의 목걸이",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "뢰미넴",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261225-14",
+      "date": "2026-12-25 08:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 하의",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "이쑤신장녀",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261225-16",
+      "date": "2026-12-25 11:00",
+      "boss": "거인의 세번째 손",
+      "item_name": "위대한 허리띠",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "채월야",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261225-18",
+      "date": "2026-12-25 11:00",
+      "boss": "거인의 세번째 손",
+      "item_name": "수호자의 망치",
+      "tier": "T1",
+      "category": "gear",
+      "winner": "뇌운",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261225-20",
+      "date": "2026-12-25 11:00",
+      "boss": "트리포크",
+      "item_name": "위대한 천칭",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "뇌운",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261225-21",
+      "date": "2026-12-25 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "타르타로스 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "해염",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261225-23",
+      "date": "2026-12-25 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "스킬 비전: 희귀 패시브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "봉두르",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261225-25",
+      "date": "2026-12-25 16:00",
+      "boss": "고트시스",
+      "item_name": "위대한 상의",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "킹력왕",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261225-28",
+      "date": "2026-12-25 16:00",
+      "boss": "트라손",
+      "item_name": "영광의 장갑",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "베놈",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261225-29",
+      "date": "2026-12-25 16:00",
+      "boss": "아모르포스",
+      "item_name": "축복의 대형방패",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "해염",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261225-31",
+      "date": "2026-12-25 16:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 상의",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "극뢰",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261226-04",
+      "date": "2026-12-26 00:00",
+      "boss": "알라스토르",
+      "item_name": "숭고한 상의",
+      "tier": "T5",
+      "category": "gear",
+      "winner": "극뢰",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261226-12",
+      "date": "2026-12-26 08:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 장갑",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "해염",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261226-17",
+      "date": "2026-12-26 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "영광의 반지",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "슬콩",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261226-19",
+      "date": "2026-12-26 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "타르타로스 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "해염",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261226-25",
+      "date": "2026-12-26 16:00",
+      "boss": "알라스토르",
+      "item_name": "숭고한 투구",
+      "tier": "T5",
+      "category": "gear",
+      "winner": "극뢰",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261226-26",
+      "date": "2026-12-26 16:00",
+      "boss": "트라손",
+      "item_name": "축복의 허리띠",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "베놈",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261226-27",
+      "date": "2026-12-26 16:00",
+      "boss": "아모르포스",
+      "item_name": "축복의 조준경",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "채월야",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261226-28",
+      "date": "2026-12-26 16:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 활",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "베놈",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261227-02",
+      "date": "2026-12-27 08:00",
+      "boss": "고트시스",
+      "item_name": "위대한 장갑",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "이쑤신장녀",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261227-07",
+      "date": "2026-12-27 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "타르타로스 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261227-08",
+      "date": "2026-12-27 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "베일 스텝 (영웅 액티브 · 어쌔신)",
+      "tier": "영웅",
+      "category": "skillbook",
+      "winner": "킹력왕",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261227-09",
+      "date": "2026-12-27 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "영광의 귀걸이",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "베놈",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261227-18",
+      "date": "2026-12-27 16:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 단검",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "뇌운",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261227-21",
+      "date": "2026-12-27 20:00",
+      "boss": "[길드 레이드] 메데이아",
+      "item_name": "스킬 비전: 영웅 액티브 (1) (캐릭터)",
+      "tier": "영웅",
+      "category": "skill",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261227-22",
+      "date": "2026-12-27 23:00",
+      "boss": "거인의 세번째 손",
+      "item_name": "수호자의 활",
+      "tier": "T1",
+      "category": "gear",
+      "winner": "극뢰",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261228-04",
+      "date": "2026-12-28 00:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 신발",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "얼터",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261228-05",
+      "date": "2026-12-28 08:00",
+      "boss": "고트시스",
+      "item_name": "위대한 망토",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "해염",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261228-08",
+      "date": "2026-12-28 08:00",
+      "boss": "아모르포스",
+      "item_name": "축복의 보주",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "킹력왕",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261228-11",
+      "date": "2026-12-28 11:00",
+      "boss": "거인의 세번째 손",
+      "item_name": "위대한 활",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "슬콩",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261228-13",
+      "date": "2026-12-28 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "헌팅 포커스 (영웅 액티브 · 레인저)",
+      "tier": "영웅",
+      "category": "skillbook",
+      "winner": "얼터",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261228-14",
+      "date": "2026-12-28 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "타르타로스 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261228-16",
+      "date": "2026-12-28 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "스킬 비전: 희귀 패시브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "설백화",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261228-22",
+      "date": "2026-12-28 16:00",
+      "boss": "아모르포스",
+      "item_name": "축복의 보주",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "킹력왕",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261228-28",
+      "date": "2026-12-28 23:00",
+      "boss": "키니 러우리",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "극뢰",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261228-31",
+      "date": "2026-12-28 23:00",
+      "boss": "이오칸토스",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "뇌운",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261229-01",
+      "date": "2026-12-29 00:00",
+      "boss": "알라스토르",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "뇌운",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261229-02",
+      "date": "2026-12-29 00:00",
+      "boss": "아모르포스",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "극뢰",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261229-03",
+      "date": "2026-12-29 00:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 장갑",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "늙구피",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261229-05",
+      "date": "2026-12-29 08:00",
+      "boss": "고트시스",
+      "item_name": "위대한 망토",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "설백화",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261229-08",
+      "date": "2026-12-29 08:00",
+      "boss": "아모르포스",
+      "item_name": "축복의 보주",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "이쑤신장녀",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261229-10",
+      "date": "2026-12-29 08:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 장갑",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "마식",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261229-13",
+      "date": "2026-12-29 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "타르타로스 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261229-14",
+      "date": "2026-12-29 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "영광의 반지",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "늙구피",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261229-20",
+      "date": "2026-12-29 16:00",
+      "boss": "고트시스",
+      "item_name": "숭고한 반지",
+      "tier": "T5",
+      "category": "gear",
+      "winner": "해염",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261229-26",
+      "date": "2026-12-29 23:00",
+      "boss": "키니 러우리",
+      "item_name": "영광의 허리띠",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "베놈",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-08",
+      "date": "2026-12-30 08:00",
+      "boss": "아모르포스",
+      "item_name": "축복의 완갑",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "킹력왕",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-09",
+      "date": "2026-12-30 08:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 하의",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "슬콩",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-11",
+      "date": "2026-12-30 11:00",
+      "boss": "트리포크",
+      "item_name": "스킬 비전: 희귀 액티브 (1)",
+      "tier": "희귀",
+      "category": "skill",
+      "winner": "뇌운",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-12",
+      "date": "2026-12-30 11:00",
+      "boss": "트리포크",
+      "item_name": "위대한 귀걸이",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "킹력왕",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-15",
+      "date": "2026-12-30 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "타르타로스 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-18",
+      "date": "2026-12-30 16:00",
+      "boss": "고트시스",
+      "item_name": "위대한 상의",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "해염",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-21",
+      "date": "2026-12-30 16:00",
+      "boss": "알라스토르",
+      "item_name": "숭고한 투구",
+      "tier": "T5",
+      "category": "gear",
+      "winner": "설백호",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-22",
+      "date": "2026-12-30 16:00",
+      "boss": "트라손",
+      "item_name": "축복의 반지",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "마식",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-26",
+      "date": "2026-12-30 16:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 대검",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "소주러버",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-27",
+      "date": "2026-12-30 21:00",
+      "boss": "아라크네",
+      "item_name": "스킬 비전: 영웅 액티브 (1)",
+      "tier": "영웅",
+      "category": "skill",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-28",
+      "date": "2026-12-30 21:00",
+      "boss": "아라크네",
+      "item_name": "수호자의 하의",
+      "tier": "T1",
+      "category": "gear",
+      "winner": "해염",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-29",
+      "date": "2026-12-30 21:00",
+      "boss": "아라크네",
+      "item_name": "영웅의 투구",
+      "tier": "T2",
+      "category": "gear",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-30",
+      "date": "2026-12-30 21:00",
+      "boss": "아라크네",
+      "item_name": "아라크네의 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-32",
+      "date": "2026-12-30 21:30",
+      "boss": "[길드 레이드] 메데이아",
+      "item_name": "스킬 비전: 영웅 액티브 (1) (캐릭터)",
+      "tier": "영웅",
+      "category": "skill",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261230-35",
+      "date": "2026-12-30 23:00",
+      "boss": "트리포크",
+      "item_name": "위대한 마법서",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "해염",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261231-03",
+      "date": "2026-12-31 00:00",
+      "boss": "트라손",
+      "item_name": "영광의 하의",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "늙구피",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261231-04",
+      "date": "2026-12-31 00:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 신발",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "킹력왕",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261231-08",
+      "date": "2026-12-31 08:00",
+      "boss": "트라손",
+      "item_name": "축복의 허리띠",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261231-09",
+      "date": "2026-12-31 08:00",
+      "boss": "아모르포스",
+      "item_name": "축복의 대형방패",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "봉두르",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261231-11",
+      "date": "2026-12-31 08:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 상의",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "뢰미넴",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261231-16",
+      "date": "2026-12-31 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "영광의 하의",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "베놈",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261231-17",
+      "date": "2026-12-31 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "타르타로스 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261231-21",
+      "date": "2026-12-31 16:00",
+      "boss": "고트시스",
+      "item_name": "숭고한 목걸이",
+      "tier": "T5",
+      "category": "gear",
+      "winner": "해염",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261231-28",
+      "date": "2026-12-31 16:00",
+      "boss": "크리소파고스",
+      "item_name": "축복의 한손검",
+      "tier": "T3",
+      "category": "gear",
+      "winner": "여너기",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-261231-30",
+      "date": "2026-12-31 21:00",
+      "boss": "아르고스",
+      "item_name": "수호자의 팔찌",
+      "tier": "T1",
+      "category": "gear",
+      "winner": "여너기",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-270101-02",
+      "date": "2027-01-01 00:00",
+      "boss": "고트시스",
+      "item_name": "위대한 투구",
+      "tier": "T6",
+      "category": "gear",
+      "winner": "해염",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-270101-18",
+      "date": "2027-01-01 11:00",
+      "boss": "봉인된 브델레스",
+      "item_name": "타르타로스 영혼 파편 (1)",
+      "tier": "재료",
+      "category": "material",
+      "winner": "장축",
+      "status": "분배 완료"
+    },
+    {
+      "id": "DROP-270101-22",
+      "date": "2027-01-01 11:00",
+      "boss": "이오칸토스",
+      "item_name": "영광의 귀걸이",
+      "tier": "T4",
+      "category": "gear",
+      "winner": "늙구피",
+      "status": "분배 완료"
+    }
+  ],
+  "rules": {
+    "updated_at": "2026-12-30 10:50",
+    "version": "v1.26 (외판 수익 전액 장축 보관 혈비 편입 기본화)",
+    "summary_cards": [
+      {
+        "icon": "🗓️",
+        "label": "정기 분배 일정",
+        "value": "매주 월·목 침공 이후 · 길레 수요일",
+        "sub": "월·목 21시 경매/내판 · 수 21시 길레 분배 · 일 20시 공성"
+      },
+      {
+        "icon": "⚔️",
+        "label": "분배 · 내판 · 5T+ 회수",
+        "value": "3T/무상·T6 분배 · 4T+ 내판 50%",
+        "sub": "주간 50% 미만 제외 · 5T+ (분배)만 상위 교체 반납((개인)·4T↓ 제외)"
+      },
+      {
+        "icon": "⚡",
+        "label": "희귀 액티브 · 영스 · 외판",
+        "value": "희귀 액티브 고정 300 경매",
+        "sub": "주간 50%↑ 대상 · 유찰 시 외판 전환 · 일반 영스/파편/패시브 무상"
+      },
+      {
+        "icon": "👥",
+        "label": "운영진 · 투력 갱신",
+        "value": "매주 일요일 투력 갱신",
+        "sub": "운영진: 장축, 늙구피 · 시트 관리: 뇌운, 극뢰"
+      }
+    ],
+    "weekly_schedule": {
+      "server_badge": "헤르메스 2섭 · 월·수·목·일 정기 진행",
+      "days": [
+        {
+          "day": "월요일",
+          "time": "21:00",
+          "steps": [
+            "침공보스",
+            "성물방어전",
+            "스킬강화서 경매·아이템 내판"
+          ]
+        },
+        {
+          "day": "수요일",
+          "time": "21:00",
+          "steps": [
+            "아라크네",
+            "길드레이드 (수요일 기준 분배)",
+            "항아리(아지트)"
+          ]
+        },
+        {
+          "day": "목요일",
+          "time": "21:00",
+          "steps": [
+            "침공보스",
+            "아르고스",
+            "스킬강화서 경매·아이템 내판"
+          ]
+        },
+        {
+          "day": "일요일",
+          "time": "20:00",
+          "steps": [
+            "점령전 / 공성전",
+            "아카디아제전"
+          ]
+        }
+      ],
+      "off_days": "화요일 · 금요일 · 토요일",
+      "off_note": "정기 콘텐츠 없음 (인터보스 제외)",
+      "footer_note": "※ 일반 보탐은 매일 상시 진행 · 길드 레이드는 수요일 기준 분배 · 서버 상황에 따라 일부 조정될 수 있습니다."
+    },
+    "sections": [
+      {
+        "id": "item_distribution",
+        "icon": "⚔️",
+        "title": "1. 분배 · 내판 · 외판 분류 및 5T+ 회수 기준",
+        "badge": "확정 · 월/목 주 2회 · 길레 수요일",
+        "items": [
+          "【분배 (분배_)】 3T 랜덤 분배, 무상 배분, 상위 장비(T6 등) 무상 분배 건이며 외판/정산 장부에서 제외합니다. 보스 드랍 참여자 중 1주 단위 보스 참여율 50% 이상인 길드원에 한해 고투력 순으로 배정합니다. (주간 참여율 50% 미만 인원은 모든 분배·정산 대상에서 전면 제외)",
+          "【내판 (내판_) — 4T 이상 장비】 4T 이상 장비 내판은 거래소 시장 최저가 → 직전가 → 평균가 순의 50% 기준으로 내부 판매합니다. (별도 회수 불가 시 분배 대상 기준 정산 · 실입금 확인분만 혈비 장부 반영 · 장비창 미반영)",
+          "【외판 전환 (유찰 → 외판)】 내판 및 경매(희귀 액티브 300 경매 포함)에서 유찰된 아이템은 별도 최소 다이아 분배 없이 입찰을 받지 않고 유찰시켜 외판 담당(길드장 장축)에게 위탁 이관합니다. 해당 유찰 목록을 외판_으로 등록하면 유찰(외판) 및 외판 대기 목록으로 자동 전환되며(장축 개인 착용·무상 분배가 아닌 외판 위탁 보관으로 장비창 미반영), 인게임 길드 다이아 창고 미지원으로 외판 판매 실수령액(세율 7% 차감)은 전액 길드장(장축) 보관 혈비로 통합 편입·관리하며 추후 용도 또는 분배 방식 확정 시 집행합니다.",
+          "【무기 / 보조무기 직군 우선】 무기 및 보조무기는 보탐 참여자 중 해당 클래스(직군)에게 우선 분배합니다. (아티산: 망치·천칭 / 레인저: 활·조준경 / 버서커: 대검·완갑 / 나이트: 한손검·대형방패 / 어쌔신: 단검·사슬검 / 엘리멘탈리스트: 지팡이·마법서 / 오라클: 보주·팔찌 / 블레스드: 철퇴·소형방패)",
+          "【강화 기준】 안전강화까지 적용합니다. (무기 +6 / 방어구 +6 / 장신구 +2) ※ 축복받은 주문서를 사용한 추가 강화 시도는 가능합니다.",
+          "【장비 회수 및 하위 재분배 (5T 이상)】 4T 이하 장비는 개인 처분으로 간주합니다. 5T 이상 장비는 길드 분배로 수령한 장비((분배))가 상위 장비로 교체될 때만 반납 및 하위 재분배 대상(참여율 모수 제외 · 채팅 로그 기록)으로 보며, 개인 자산으로 구매한 장비((개인))는 상위 장비로 교체되더라도 회수·하향 이관 대상에서 제외합니다.",
+          "【신규 인원 7일 유예 (자동 추적 · 이후 수급분 한정)】 신규 인원은 원칙상 가입 후 7일 유예 기간을 적용하며, 5. 길드원_장비/ 신규 장비 스샷 등록 시 운영진 엑셀(신규_7일관리)에 자동 추가되어 가입일+7일 만료일 및 '유예 중(분배 제외)'으로 관리됩니다. (단, 2026-12-28 08시 예외 적용 완료된 기존 5명 유지 · 이후 신규 예외 없음) 유예 해제 및 분배 가능 시점 공지 시 '해당 시점 이후 수급분 한정'을 원칙으로 합니다.",
+          "【창고 대기 재고 및 미참여자 기준】 기존 창고 대기 재고는 별도 공지 없는 한 내판(길드가 구매) 기준으로 처리합니다. 보스 미참여자의 직군 우선 무상 분배는 불가하며, 내판 전환 시 길드가 구매만 허용됩니다. (참여자 우선권)",
+          "【길드레이드 분배 기준】 길드 레이드는 수요일 기준으로 분배합니다. 길드레이드 보상템((캐릭터) 귀속 / [길드 레이드])은 다이아 내판·외판 대상에서 제외하며 별도 관리합니다.",
+          "【착용 기록】 길드 분배 수령 시 대시보드 장비 현황에 (분배) 태그로 기록되며, 귀속 및 착용 인증 스샷 제출을 원칙으로 합니다."
+        ]
+      },
+      {
+        "id": "skill_active",
+        "icon": "⚡",
+        "title": "2. 희귀 액티브 경매 (고정 300 다이아)",
+        "badge": "주간 50%↑ 대상 · 고정 300 다이아 · 유찰 시 외판 전환",
+        "items": [
+          "【경매 가격 기준】 희귀 액티브 스킬 강화서는 주간 참여율 50% 이상 길드원(미만 전면 제외)을 대상으로 고정 300 다이아 경매로 진행합니다. (분배금은 인게임에서 수동 지정하므로 시트/DB의 입찰 대기 금액은 강제 수정하지 않음)",
+          "【유찰 및 정산】 희귀 액티브 경매에서 유찰된 아이템은 외판으로 전환하여 처리합니다. 내판·경매 수익은 별도 회수가 불가한 경우 인게임 분배 대상 기준으로 정산하며(혈비 강제 귀속 제외), 실제 혈비 입금이 확인된 건만 길드 혈비 장부에 반영합니다.",
+          "【진행 일정】 매주 월요일·목요일 침공 이후 (주 2회) 진행합니다."
+        ]
+      },
+      {
+        "id": "hero_priority",
+        "icon": "👑",
+        "title": "3. 영웅 스킬북(영스) · 영웅 파편 · 패시브 강화서",
+        "badge": "주간 50%↑ 대상 · 일반 보스 무상 · 길레 귀속 장부 제외",
+        "items": [
+          "【일반 보스 영웅 스킬북】 일반 보스 분배로 획득한 영웅 스킬북은 주간 참여율 50% 이상 길드원(미만 전면 제외) 중 장축 우선순위 및 ① 해당 직업군 일치 → ② 미보유자 우선(미보유 > 미입력 > 보유) → ③ 고투력 순으로 무상 배정하며, 분배 완료 시 대시보드 및 길드원 보유 현황에 연동·기록합니다.",
+          "【길드레이드 캐릭터 귀속 영웅 스킬 예외 및 (분배) 표기 유지】 길드 레이드(길레)에서 획득한 캐릭터 귀속 영웅 스킬은 거래 불가 아이템이므로 drops.json 시트 및 보스템 장부에 기재하지 않습니다. 단, 길드 분배로 수령한 영웅 스킬은 members.json 분배 출처 지정을 통해 첫 페이지 장비 현황에 '(분배)' 태그로 표기합니다.",
+          "【패시브 강화서 · 영웅 파편】 주간 참여율 50% 이상 길드원(미만 전면 제외) 중 미보유자 · 고투력 순으로 무상 배정합니다."
+        ]
+      },
+      {
+        "id": "officers",
+        "icon": "👥",
+        "title": "4. 운영진 및 담당 역할",
+        "badge": "길드 운영진",
+        "items": [
+          "【운영진】 장축, 늙구피",
+          "【시트 관리】 뇌운, 극뢰"
+        ]
+      },
+      {
+        "id": "schedule_attendance",
+        "icon": "📅",
+        "title": "5. 투력 정기 갱신 · 참여율 컷라인 · 외판 정산 기준",
+        "badge": "일요일 투력 갱신 · 1주 단위 50%↑",
+        "items": [
+          "【투력(성장도) 정기 갱신】 길드원 명단 및 전투력(성장도)은 매주 일요일 업데이트 (주 1회)합니다.",
+          "【보스 참여율 50% 컷라인 (1주 단위 집계)】 1주 단위 보스 참여율 50% 미만 인원은 일반 장비, 희귀 액티브 경매, 패시브 강화서, 영웅 스킬북, 파편 등 모든 분배·정산 대상에서 전면 제외하며 50% 이상 길드원만 대상입니다. (신규 7일 유예 별도 적용 · 5T+ 반납 하위 재분배 건은 참여율 모수 제외)",
+          "【내판 기록 업로드 기준】 내판(내판_) 기록은 낙찰자·금액 외에 분배 대상자(분배 인원·명단)까지 확인 가능한 영상·자료로 업로드해야 완료 처리됩니다. (분배 대상 미확인 시 완료 보류 · 장비창 미반영 유지)",
+          "【수급 누락 / 선처리 예외】 보탐 도중 선처리 등으로 수급 영상에 누락되고 분배 캡처에만 포함된 건은 별도 예외 메모가 주어질 경우 중복 집계 및 역산 대기 없이 1건 직접 반영합니다.",
+          "【외판 정산 및 증빙 관리】 인게임 길드 다이아 창고 미지원으로 유찰 후 외판 판매된 아이템의 실수령액(거래소 세율 7% 차감)은 전액 길드장(장축) 보관 혈비로 통합 편입·관리하며, 추후 용도 또는 분배 방식 확정 시 지출·정산으로 집행합니다. 외판 상세 내역 및 정산 스샷은 외부 유출 방지를 위해 운영진 내부에서 관리하고 마감 시 요약 공지합니다."
+        ]
+      },
+      {
+        "id": "security",
+        "icon": "🛡️",
+        "title": "6. 보안 유지 규정",
+        "badge": "필독 조항",
+        "items": [
+          "【보안 유지】 대시보드 링크, 보스 젠 타임, 길드원 투력/장비 현황은 길드 내부 전용이며 외부 유출을 엄격히 금지합니다."
+        ]
+      }
+    ],
+    "blood_price_table": {
+      "note": "※ 장비 서열(높음→낮음): 영웅 T2 > 영웅 T1 > 희귀 T6 > 희귀 T5 > 희귀 T4 > 희귀 T3 > 희귀 T2 > 희귀 T1 · 정기 분배: 월·목 21시 / 길레: 수요일 기준 분배 · 4T+ 내판: 시장 최저가→직전가→평균가 순 50% · 희귀 액티브: 고정 300 다이아 경매 · 유찰 시 외판 전환 · 5T+ (분배)만 상위 교체 반납((개인)·4T↓ 제외) · 유예 해제 시 해당 시점 이후 수급분 한정 · 기존 창고 대기 재고는 별도 공지 없는 한 내판(길드가 구매) · 미참여자 직군 우선 무상 분배 불가(내판 길드가 구매·참여자 우선권) · 길레 귀속 영스 장부 미기재(분배 수령 시 장비 현황 (분배) 표기 유지) · 주간 참여율 50% 미만 전면 제외",
+      "columns": [
+        "등급 / 티어",
+        "적용 대상",
+        "분배 · 가격 기준",
+        "우선 배정 기준",
+        "비고"
+      ],
+      "rows": [
+        {
+          "tier": "T2",
+          "target": "최상위 영웅 장비",
+          "blood_price": "무상 분배 / 내판(시세 50%)",
+          "min_rate": "주간 50%↑ · 참여자 고투 순",
+          "note": "내판: 최저가→직전가→평균가 순 50% · 5T+ (분배)만 상위 교체 반납·하위 재분배((개인) 제외) · 유찰 시 외판 전환"
+        },
+        {
+          "tier": "T1",
+          "target": "상위 영웅 장비",
+          "blood_price": "무상 분배 / 내판(시세 50%)",
+          "min_rate": "주간 50%↑ · 참여자 고투 순",
+          "note": "내판: 최저가→직전가→평균가 순 50% · 5T+ (분배)만 상위 교체 반납·하위 재분배((개인) 제외) · 유찰 시 외판 전환"
+        },
+        {
+          "tier": "T6",
+          "target": "최상위 희귀 장비",
+          "blood_price": "무상 분배 / 내판(시세 50%)",
+          "min_rate": "주간 50%↑ · 참여자 고투 순",
+          "note": "상위 장비(T6 등) 무상 분배 시 외판·정산 제외 · 내판 시 50% · 5T+ (분배)만 반납 대상((개인) 제외) · 유찰 시 외판 전환"
+        },
+        {
+          "tier": "T5",
+          "target": "상위 희귀 장비 (숭고 등)",
+          "blood_price": "무상 분배 / 내판(시세 50%)",
+          "min_rate": "주간 50%↑ · 참여자 고투 순",
+          "note": "내판: 최저가→직전가→평균가 순 50% · 5T+ (분배)만 상위 교체 반납·하위 재분배((개인) 제외) · 유찰 시 외판 전환"
+        },
+        {
+          "tier": "T4",
+          "target": "4티어 희귀 장비",
+          "blood_price": "무상 분배 / 내판(시세 50%)",
+          "min_rate": "주간 50%↑ · 미충족자 우선",
+          "note": "4T 이하 개인 처분(회수 없음) · 내판: 최저가→직전가→평균가 순 50% · 유찰 시 외판 전환"
+        },
+        {
+          "tier": "T3",
+          "target": "3티어 희귀 장비",
+          "blood_price": "3T 랜덤 분배 · 무상 배분",
+          "min_rate": "주간 50%↑ · 미충족자 우선",
+          "note": "외판·정산 장부 제외 · 4T 이하 개인 처분(회수 없음)"
+        },
+        {
+          "tier": "영웅",
+          "target": "영웅 스킬북(일반 보스) · 영웅 파편 · 패시브 강화서",
+          "blood_price": "무상 배정",
+          "min_rate": "주간 50%↑ · 직군·미보유 고투 순",
+          "note": "일반 보스 영스만 장부·보유 현황 연동(장축 우선) · 길드레이드 캐릭터 귀속 영웅 스킬은 거래 불가로 시트·대시보드 미기재(개인 확인만)"
+        },
+        {
+          "tier": "희귀",
+          "target": "희귀 액티브 스킬 강화서 경매",
+          "blood_price": "고정 300 다이아 경매",
+          "min_rate": "주간 50%↑ 대상 (미만 전면 제외)",
+          "note": "매주 월·목 침공 이후 · 분배금 인게임 수동 지정(입찰 대기 DB 금액 강제 수정 금지) · 유찰 시 외판 전환"
+        }
+      ]
+    }
+  }
+};
+
+    const STORAGE_NICK = "hot6_zeus_selected_nick";
+    const STORAGE_AUTH = "hot6_zeus_auth_token_v2";
+    const PASSCODE_SALT = "hot6_zeus_v2:";
+
+    const state = {
+      selectedNick: "",
+      searchQuery: "",
+      activeTab: "gear",
+      gearJob: "",
+      gearSlot: "",
+      gearTier: "",
+      gearSource: "",
+      dropCategory: "",
+      dropTier: "",
+      dropBoss: ""
+    };
+
+    const esc = (v) => String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+    const fmtNum = (n) => Number(n || 0).toLocaleString("ko-KR");
+
+    function passcodeFingerprint(code) {
+      const text = PASSCODE_SALT + String(code ?? "");
+      let h1 = 0x811c9dc5 >>> 0;
+      let h2 = 0x01000193 >>> 0;
+      for (let i = 0; i < text.length; i++) {
+        const cp = text.charCodeAt(i);
+        h1 ^= cp;
+        h1 = Math.imul(h1, 0x01000193) >>> 0;
+        h2 ^= Math.imul(cp, 31) >>> 0;
+        h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+      }
+      return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+    }
+
+    function initAuthGate() {
+      const ac = DATA.access_control || { enabled: false, hash: "", hint: "" };
+      const overlay = document.getElementById("authOverlay");
+      const appWrap = document.getElementById("appWrap");
+      const lockBtn = document.getElementById("manualLockBtn");
+      const hintEl = document.getElementById("authHint");
+      const form = document.getElementById("authForm");
+      const input = document.getElementById("authInput");
+      const errEl = document.getElementById("authError");
+
+      if (!ac.enabled || !ac.hash) {
+        overlay.classList.remove("active");
+        appWrap.classList.remove("locked");
+        lockBtn.style.display = "none";
+        return;
+      }
+
+      hintEl.textContent = ac.hint || "핫식스 길드원 전용 접속 코드를 입력해 주세요.";
+      lockBtn.style.display = "inline-flex";
+
+      let saved = "";
+      try { saved = localStorage.getItem(STORAGE_AUTH) || ""; } catch (_) {}
+
+      const unlock = () => {
+        overlay.classList.remove("active");
+        appWrap.classList.remove("locked");
+        errEl.textContent = "";
+      };
+
+      const lock = () => {
+        try { localStorage.removeItem(STORAGE_AUTH); } catch (_) {}
+        input.value = "";
+        errEl.textContent = "";
+        appWrap.classList.add("locked");
+        overlay.classList.add("active");
+        setTimeout(() => input.focus(), 60);
+      };
+
+      if (saved === ac.hash) {
+        unlock();
+      } else {
+        appWrap.classList.add("locked");
+        overlay.classList.add("active");
+        setTimeout(() => input.focus(), 60);
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const fp = passcodeFingerprint(input.value.trim());
+        if (fp === ac.hash) {
+          try { localStorage.setItem(STORAGE_AUTH, fp); } catch (_) {}
+          unlock();
+        } else {
+          errEl.textContent = "패스코드가 올바르지 않습니다. 다시 확인해 주세요.";
+          form.classList.remove("shake");
+          void form.offsetWidth;
+          form.classList.add("shake");
+          input.select();
+        }
+      });
+
+      lockBtn.addEventListener("click", lock);
+    }
+
+    const TIER_LABEL = {
+      "T2": "영웅 T2",
+      "T1": "영웅 T1",
+      "T6": "희귀 T6",
+      "T5": "희귀 T5",
+      "T4": "희귀 T4",
+      "T3": "희귀 T3",
+      "R2": "희귀 T2",
+      "R1": "희귀 T1",
+      "영웅": "영웅 스킬북",
+      "희귀": "희귀 강화서",
+      "재료": "재료/기타",
+      "기타": "재료/기타"
+    };
+
+    function tierLabel(tier) { return TIER_LABEL[tier] || tier || "-"; }
+
+    function tierBadgeHtml(tier) {
+      if (!tier) return `<span class="tier-badge tier-empty">-</span>`;
+      const cls = ["T1", "T2", "T3", "T4", "T5", "T6", "R1", "R2", "영웅", "희귀", "재료", "기타"].includes(tier) ? `tier-${tier}` : "tier-empty";
+      return `<span class="tier-badge ${cls}">${esc(tierLabel(tier))}</span>`;
+    }
+
+    function roleBadgeHtml(role) {
+      return `<span class="role-badge role-${esc(role || "길드원")}">${esc(role || "길드원")}</span>`;
+    }
+
+    const JOB_LIST = ["나이트", "버서커", "어쌔신", "레인저", "엘리멘탈리스트", "오라클", "블레스드", "아티산"];
+    const JOB_ICON = {
+      "나이트": "🛡️",
+      "버서커": "⚔️",
+      "어쌔신": "🗡️",
+      "레인저": "🏹",
+      "엘리멘탈리스트": "🔮",
+      "오라클": "✨",
+      "블레스드": "⛓️",
+      "아티산": "🔨"
+    };
+
+    function jobBadgeHtml(job, showEmpty = false) {
+      const val = String(job || "").trim();
+      if (!val) {
+        return showEmpty ? `<span class="job-badge job-미입력">미입력</span>` : "";
+      }
+      const cls = JOB_LIST.includes(val) ? `job-${val}` : "job-미입력";
+      const ico = JOB_ICON[val] ? `${JOB_ICON[val]} ` : "";
+      return `<span class="job-badge ${cls}">${ico}${esc(val)}</span>`;
+    }
+
+    const SKILL_ENHANCE_KEYWORDS = ["스킬 비전", "강화서"];
+    const SKILLBOOK_KEYWORDS = ["스킬북", "영스", "스킬", "액티브", "패시브"];
+    const EQUIP_TIER_ORDER_DESC = ["T2", "T1", "T6", "T5", "T4", "T3", "R2", "R1"];
+
+    function isSkillEnhanceDrop(drop) {
+      const name = String(drop?.item_name || "");
+      return SKILL_ENHANCE_KEYWORDS.some((kw) => name.includes(kw));
+    }
+
+    function isHeroSkillbookDrop(drop) {
+      if (isSkillEnhanceDrop(drop)) return false;
+      if (drop?.category === "skillbook") return true;
+      if (drop?.category === "gear" || drop?.category === "material") return false;
+      const name = String(drop?.item_name || "");
+      const tier = String(drop?.tier || "");
+      if (drop?.category === "skill") return true;
+      if (tier === "영웅") return true;
+      return SKILLBOOK_KEYWORDS.some((kw) => name.includes(kw));
+    }
+
+    function getDropCategory(drop) {
+      if (isSkillEnhanceDrop(drop)) return "skill";
+      if (isHeroSkillbookDrop(drop)) return "skillbook";
+      if (drop?.category === "material" || drop?.tier === "재료" || drop?.tier === "기타") return "material";
+      if (EQUIP_TIER_ORDER_DESC.includes(drop?.tier) || drop?.category === "gear") return "gear";
+      return "material";
+    }
+
+    function categoryBadgeHtml(cat) {
+      const map = {
+        gear: ["cat-gear", "장비"],
+        skillbook: ["cat-skillbook", "영웅 스킬북"],
+        skill: ["cat-skill", "스킬 강화서"],
+        material: ["cat-material", "재료/기타"]
+      };
+      const [cls, label] = map[cat] || map.material;
+      return `<span class="cat-badge ${cls}">${esc(label)}</span>`;
+    }
+
+    function extractHeroSkillBaseName(itemName) {
+      const stripped = String(itemName || "")
+        .replace(/\s*\([^)]*\)\s*/g, " ")
+        .replace(/^(영웅\s*)?스킬북\s*[:：\-]?\s*/, "")
+        .trim();
+      if (!stripped || /^(영웅|희귀|액티브|패시브|스킬북|영스)+$/.test(stripped.replace(/\s+/g, ""))) {
+        return "";
+      }
+      return stripped;
+    }
+
+    function normSkillKey(name) {
+      return String(name || "").replace(/\s+/g, "").toLowerCase();
+    }
+
+    let distributedHeroSkillMapCache = null;
+
+    function getDistributedHeroSkillMap() {
+      if (distributedHeroSkillMapCache) return distributedHeroSkillMapCache;
+      const map = new Map();
+      const addKey = (nick, rawName) => {
+        const owner = String(nick || "").trim();
+        const key = normSkillKey(extractHeroSkillBaseName(rawName) || rawName);
+        if (!owner || !key) return;
+        if (!map.has(owner)) map.set(owner, new Set());
+        map.get(owner).add(key);
+      };
+
+      const drops = Array.isArray(DATA?.drops) ? DATA.drops : [];
+      for (const d of drops) {
+        if (!d || d.status !== "분배 완료") continue;
+        if (getDropCategory(d) !== "skillbook") continue;
+        addKey(d.winner, d.item_name);
+      }
+
+      const members = Array.isArray(DATA?.members) ? DATA.members : [];
+      for (const m of members) {
+        const nick = String(m?.nickname || "").trim();
+        if (!nick) continue;
+        const hs = (m?.hero_skills && typeof m.hero_skills === "object") ? m.hero_skills : {};
+        const directLists = [
+          ...(Array.isArray(hs.distributed_active) ? hs.distributed_active : []),
+          ...(Array.isArray(hs.distributed_passive) ? hs.distributed_passive : []),
+          ...(Array.isArray(m?.distributed_active) ? m.distributed_active : []),
+          ...(Array.isArray(m?.distributed_passive) ? m.distributed_passive : [])
+        ];
+        for (const sk of directLists) addKey(nick, sk);
+      }
+
+      distributedHeroSkillMapCache = map;
+      return map;
+    }
+
+    function getDistributedHeroSkillSet(nick) {
+      const winner = String(nick || "").trim();
+      if (!winner) return new Set();
+      return getDistributedHeroSkillMap().get(winner) || new Set();
+    }
+
+    function isHeroSkillDistributed(nick, skillName) {
+      const key = normSkillKey(skillName);
+      if (!key) return false;
+      const distSet = getDistributedHeroSkillSet(nick);
+      if (!distSet.size) return false;
+      if (distSet.has(key)) return true;
+      for (const dk of distSet) {
+        if (dk.length >= 2 && key.length >= 2 && (key.includes(dk) || dk.includes(key))) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function formatHeroSkillLabel(nick, skillName) {
+      const label = String(skillName || "").trim();
+      if (!label) return "";
+      return isHeroSkillDistributed(nick, label) ? `${label} (분배)` : label;
+    }
+
+    function getMemberHeroSkills(m) {
+      const raw = (m && m.hero_skills && typeof m.hero_skills === "object") ? m.hero_skills : null;
+      const active = Array.isArray(raw?.active) ? raw.active.map((x) => String(x || "").trim()).filter(Boolean) : [];
+      const passive = Array.isArray(raw?.passive) ? raw.passive.map((x) => String(x || "").trim()).filter(Boolean) : [];
+      const checked = Boolean(raw?.checked) || active.length > 0 || passive.length > 0;
+      return { active, passive, checked };
+    }
+
+    function heroSkillBadgesHtml(m, opts = {}) {
+      const hs = getMemberHeroSkills(m);
+      const legacy = Array.isArray(m?.skillbook) ? m.skillbook.filter(Boolean) : [];
+      if (!hs.checked) {
+        if (legacy.length) {
+          return `<span class="skill-badge-group">${legacy.map((sk) => `<span class="tier-badge tier-희귀">${esc(sk)}</span>`).join("")}</span>`;
+        }
+        return opts.emptyText
+          ? `<span style="color:var(--text-mute);">${esc(opts.emptyText)}</span>`
+          : `<span style="color:var(--text-mute);" title="스킬 정보 미확인">-</span>`;
+      }
+      const nick = m?.nickname || "";
+      const activeDistCount = hs.active.filter((sk) => isHeroSkillDistributed(nick, sk)).length;
+      const activeTitle = hs.active.map((sk) => formatHeroSkillLabel(nick, sk)).join(", ");
+      const activeDistTag = activeDistCount > 0
+        ? `<span class="source-tag src-분배">${hs.active.length > 1 && activeDistCount < hs.active.length ? `(분배 ${activeDistCount})` : "(분배)"}</span>`
+        : "";
+      const activeHtml = hs.active.length > 0
+        ? (activeDistTag
+            ? `<span class="skill-badge-cell"><span class="skill-badge skill-hero" title="영웅 액티브 보유: ${esc(activeTitle)}">액티브 ${hs.active.length}</span>${activeDistTag}</span>`
+            : `<span class="skill-badge skill-hero" title="영웅 액티브 보유: ${esc(activeTitle)}">액티브 ${hs.active.length}</span>`)
+        : `<span class="skill-badge skill-none" title="영웅 액티브 미보유">액티브 미보유</span>`;
+
+      const passiveDistCount = hs.passive.filter((sk) => isHeroSkillDistributed(nick, sk)).length;
+      const passiveTitle = hs.passive.map((sk) => formatHeroSkillLabel(nick, sk)).join(", ");
+      const passiveDistTag = passiveDistCount > 0
+        ? `<span class="source-tag src-분배">${hs.passive.length > 1 && passiveDistCount < hs.passive.length ? `(분배 ${passiveDistCount})` : "(분배)"}</span>`
+        : "";
+      const passiveHtml = hs.passive.length > 0
+        ? (passiveDistTag
+            ? `<span class="skill-badge-cell"><span class="skill-badge skill-hero" title="영웅 패시브 보유: ${esc(passiveTitle)}">패시브 ${hs.passive.length}</span>${passiveDistTag}</span>`
+            : `<span class="skill-badge skill-hero" title="영웅 패시브 보유: ${esc(passiveTitle)}">패시브 ${hs.passive.length}</span>`)
+        : `<span class="skill-badge skill-none" title="영웅 패시브 미보유">패시브 미보유</span>`;
+      return `<span class="skill-badge-group">${activeHtml}${passiveHtml}</span>`;
+    }
+
+    function getMember(nick) { return DATA.members.find((m) => m.nickname === nick) || null; }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        const on = b.dataset.tab === tab;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      document.querySelectorAll(".tab-panel").forEach((p) => {
+        p.classList.toggle("active", p.id === `tab-${tab}`);
+      });
+    }
+
+    function initHeader() {
+      document.getElementById("guildBadge").textContent = `[${DATA.meta.guild_name}]`;
+      document.getElementById("gameSubtitle").textContent = `${DATA.meta.game_title} · 장비 현황 · 분배 이력 · 규칙 (조회 전용)`;
+      document.getElementById("updatedAtText").textContent = DATA.meta.built_at;
+      document.getElementById("footerText").textContent = `[${DATA.meta.guild_name}] 길드 현황판 · 업데이트 ${DATA.meta.built_at}`;
+      const memUpdEl = document.getElementById("membersUpdatedAtText");
+      if (memUpdEl) memUpdEl.textContent = DATA.meta.members_updated_at || DATA.meta.built_at;
+
+      const sel = document.getElementById("nickSelect");
+      DATA.members.forEach((m) => {
+        const opt = document.createElement("option");
+        opt.value = m.nickname;
+        opt.textContent = `#${m.rank} ${m.nickname} (Lv.${m.level} · ${fmtNum(m.cp)})`;
+        sel.appendChild(opt);
+      });
+
+      try {
+        const saved = localStorage.getItem(STORAGE_NICK);
+        if (saved && getMember(saved)) {
+          state.selectedNick = saved;
+          sel.value = saved;
+        }
+      } catch (_) {}
+
+      const slotSel = document.getElementById("gearSlotFilter");
+      DATA.meta.gear_slots.forEach((slot) => {
+        const opt = document.createElement("option");
+        opt.value = slot;
+        opt.textContent = `${slot}만 보기`;
+        slotSel.appendChild(opt);
+      });
+
+      const bossSel = document.getElementById("dropBossFilter");
+      [...new Set(DATA.drops.map((d) => d.boss).filter(Boolean))].sort().forEach((b) => {
+        const opt = document.createElement("option");
+        opt.value = b;
+        opt.textContent = b;
+        bossSel.appendChild(opt);
+      });
+    }
+
+    function renderKpis() {
+      const count = DATA.members.length;
+      const avgCp = count ? Math.round(DATA.members.reduce((a, m) => a + Number(m.cp || 0), 0) / count) : 0;
+      const topMember = DATA.members[0];
+      const gearFilledMembers = DATA.members.filter((m) =>
+        DATA.meta.gear_slots.some((s) => m.gear?.[s]?.tier)
+      ).length;
+
+      document.getElementById("kpiStrip").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">길드원 / 평균 성장도</div>
+          <div class="kpi-value gold">${count}명 <span style="font-size:13px; color:var(--text-sub); font-weight:600;">/ ${fmtNum(avgCp)}</span></div>
+          <div class="kpi-sub">1위 ${topMember ? `${esc(topMember.nickname)} (${fmtNum(topMember.cp)})` : "-"}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">장비 등록 길드원</div>
+          <div class="kpi-value ok">${gearFilledMembers} / ${count}명</div>
+          <div class="kpi-sub">명단 갱신 ${esc(DATA.meta.members_updated_at || DATA.meta.built_at)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">분배 완료 이력</div>
+          <div class="kpi-value dia">${DATA.drops.length}건</div>
+          <div class="kpi-sub">최근 갱신 ${esc(DATA.meta.drops_updated_at || DATA.meta.built_at)}</div>
+        </div>
+      `;
+    }
+
+    function renderMySummary() {
+      const card = document.getElementById("mySummaryCard");
+      const m = getMember(state.selectedNick);
+      if (!m) {
+        card.classList.remove("active");
+        card.innerHTML = "";
+        return;
+      }
+
+      const slots = DATA.meta.gear_slots;
+      const filledGear = slots
+        .map((s) => ({ slot: s, ...(m.gear?.[s] || { tier: "", source: "" }) }))
+        .filter((g) => g.tier);
+      const wonDropsCount = DATA.drops.filter((d) => d.winner === m.nickname).length;
+
+      const hs = getMemberHeroSkills(m);
+      const heroSkillChipsHtml = hs.checked && (hs.active.length || hs.passive.length)
+        ? [
+            ...hs.active.map((name) => {
+              const distTag = isHeroSkillDistributed(m.nickname, name)
+                ? ` <span style="color:#f59e0b; font-weight:700;">(분배)</span>`
+                : "";
+              return `
+                <span class="my-gear-chip" style="border-color:var(--t1-bd);">
+                  <span>⚡ 영웅 액티브</span>
+                  <span class="skill-badge skill-hero">${esc(name)}</span>${distTag}
+                </span>
+              `;
+            }),
+            ...hs.passive.map((name) => {
+              const distTag = isHeroSkillDistributed(m.nickname, name)
+                ? ` <span style="color:#f59e0b; font-weight:700;">(분배)</span>`
+                : "";
+              return `
+                <span class="my-gear-chip" style="border-color:var(--t1-bd);">
+                  <span>🛡️ 영웅 패시브</span>
+                  <span class="skill-badge skill-hero">${esc(name)}</span>${distTag}
+                </span>
+              `;
+            })
+          ].join("")
+        : "";
+
+      const gearSummaryHtml = (filledGear.length
+        ? filledGear.map((g) => `
+            <span class="my-gear-chip">
+              <span>${esc(g.slot)}</span>
+              ${tierBadgeHtml(g.tier)}
+              ${g.source ? `<span style="color:var(--text-mute);">(${esc(g.source)})</span>` : ""}
+            </span>
+          `).join("")
+        : `<span style="font-size:11.5px; color:var(--text-sub);">🛡️ 등록된 개인 장비 정보가 없습니다.</span>`) + heroSkillChipsHtml;
+
+      const mySkillSubHtml = hs.checked
+        ? `<div class="my-stat-sub" style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-top:4px;"><span>영웅 스킬:</span>${heroSkillBadgesHtml(m)}</div>`
+        : `<div class="my-stat-sub">영웅 스킬: ${heroSkillBadgesHtml(m, { emptyText: "미입력" })}</div>`;
+
+      card.innerHTML = `
+        <div class="my-summary-top">
+          <div class="my-nick-title">
+            <span>⭐ ${esc(m.nickname)}</span>
+            ${roleBadgeHtml(m.role)}
+            ${jobBadgeHtml(m.job)}
+            <span style="font-size:12px; color:var(--text-sub); font-weight:600;">Lv.${m.level} · 성장도 ${fmtNum(m.cp)} (#${m.rank})</span>
+          </div>
+          <span class="status-badge st-done">분배 완료 수령 ${wonDropsCount}건</span>
+        </div>
+        <div class="my-grid">
+          <div class="my-stat-box">
+            <div class="my-stat-label">내 분배 수령 이력</div>
+            <div class="my-stat-val dia">${wonDropsCount}건</div>
+            <div class="my-stat-sub">분배 완료 누적 기준</div>
+          </div>
+          <div class="my-stat-box">
+            <div class="my-stat-label">내 장비 입력 현황${m.gear_updated_at ? ` (${esc(m.gear_updated_at)})` : ""}</div>
+            <div class="my-stat-val gold">${filledGear.length} / ${slots.length}부위</div>
+            ${mySkillSubHtml}
+          </div>
+        </div>
+        <div class="my-gear-strip">${gearSummaryHtml}</div>
+      `;
+      card.classList.add("active");
+    }
+
+    function renderGearJobPills() {
+      const container = document.getElementById("gearJobPills");
+      if (!container) return;
+      const counts = {};
+      JOB_LIST.forEach((j) => { counts[j] = 0; });
+      let emptyCount = 0;
+      DATA.members.forEach((m) => {
+        const j = String(m.job || "").trim();
+        if (j && Object.prototype.hasOwnProperty.call(counts, j)) counts[j] += 1;
+        else if (!j) emptyCount += 1;
+        else counts[j] = (counts[j] || 0) + 1;
+      });
+
+      const pills = [
+        `<button type="button" class="pill-btn ${state.gearJob === "" ? "active" : ""}" data-gear-job="">전체 (${DATA.members.length})</button>`,
+        ...JOB_LIST.map((j) => {
+          const cnt = counts[j] || 0;
+          const ico = JOB_ICON[j] ? `${JOB_ICON[j]} ` : "";
+          return `<button type="button" class="pill-btn ${state.gearJob === j ? "active" : ""} ${cnt === 0 ? "job-zero" : ""}" data-gear-job="${esc(j)}">${ico}${esc(j)} (${cnt})</button>`;
+        })
+      ];
+      if (emptyCount > 0) {
+        pills.push(`<button type="button" class="pill-btn ${state.gearJob === "EMPTY" ? "active" : ""}" data-gear-job="EMPTY">미입력 (${emptyCount})</button>`);
+      }
+      container.innerHTML = pills.join("");
+    }
+
+    function renderGearTab() {
+      renderGearJobPills();
+      const slots = DATA.meta.gear_slots;
+      const visibleSlots = state.gearSlot ? [state.gearSlot] : slots;
+      const anyGearFilled = DATA.members.some((m) => slots.some((s) => m.gear?.[s]?.tier));
+      document.getElementById("gearEmptyNotice").style.display = anyGearFilled ? "none" : "flex";
+
+      document.getElementById("gearThead").innerHTML = `
+        <tr>
+          <th class="sticky-col">길드원 (순위/직책)</th>
+          <th>성장도</th>
+          ${visibleSlots.map((s) => `<th>${esc(s)}</th>`).join("")}
+          <th title="영웅(보라) 액티브 / 패시브 스킬 보유 현황">스킬북</th>
+        </tr>
+      `;
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = DATA.members.filter((m) => {
+        if (q && !m.nickname.toLowerCase().includes(q) && !String(m.job || "").toLowerCase().includes(q)) return false;
+        if (state.gearJob) {
+          const jobVal = String(m.job || "").trim();
+          if (state.gearJob === "EMPTY" ? Boolean(jobVal) : jobVal !== state.gearJob) return false;
+        }
+        if (state.gearTier || state.gearSource) {
+          const checkSlots = state.gearSlot ? [state.gearSlot] : slots;
+          const match = checkSlots.some((s) => {
+            const g = m.gear?.[s] || { tier: "", source: "" };
+            const tierOk = !state.gearTier ? true : state.gearTier === "EMPTY" ? !g.tier : g.tier === state.gearTier;
+            const srcOk = !state.gearSource ? true : g.source === state.gearSource;
+            return tierOk && srcOk;
+          });
+          if (!match) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("gearCountInfo").textContent = `표시 ${filtered.length} / 전체 ${DATA.members.length}명 (성장도 순)`;
+
+      const tbody = document.getElementById("gearTbody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="${visibleSlots.length + 3}" class="empty-msg">조건에 맞는 길드원이 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((m) => {
+        const isMe = m.nickname === state.selectedNick;
+        const slotCells = visibleSlots.map((s) => {
+          const g = m.gear?.[s] || { tier: "", source: "" };
+          const srcHtml = g.source ? `<span class="source-tag src-${esc(g.source)}">(${esc(g.source)})</span>` : "";
+          return `<td>${tierBadgeHtml(g.tier)}${srcHtml}</td>`;
+        }).join("");
+
+        return `
+          <tr class="${isMe ? "row-me" : ""}" data-nick="${esc(m.nickname)}">
+            <td class="sticky-col">
+              <div class="nick-cell">
+                <div class="nick-main">
+                  <span style="color:var(--text-mute); font-size:11px;">#${m.rank}</span>
+                  <span>${esc(m.nickname)}</span>
+                </div>
+                <div class="nick-meta">
+                  ${roleBadgeHtml(m.role)}
+                  ${jobBadgeHtml(m.job)}
+                  <span>Lv.${m.level}</span>
+                </div>
+              </div>
+            </td>
+            <td class="cp-num">${fmtNum(m.cp)}</td>
+            ${slotCells}
+            <td>${heroSkillBadgesHtml(m)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderDropsTab() {
+      document.querySelectorAll("#dropCategoryPills .pill-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.dropCat === state.dropCategory);
+      });
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = DATA.drops.filter((d) => {
+        const cat = getDropCategory(d);
+        if (state.dropCategory && cat !== state.dropCategory) return false;
+        if (state.dropTier && d.tier !== state.dropTier) return false;
+        if (state.dropBoss && d.boss !== state.dropBoss) return false;
+        if (q) {
+          const hay = `${d.date} ${d.boss} ${d.item_name} ${d.tier} ${d.winner}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) =>
+        String(b.date || "").localeCompare(String(a.date || "")) || String(b.id || "").localeCompare(String(a.id || ""))
+      );
+
+      document.getElementById("dropsCountInfo").textContent = `표시 ${filtered.length} / 전체 ${DATA.drops.length}건 (최신순)`;
+
+      const tbody = document.getElementById("dropsTbody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">조건에 맞는 분배 완료 이력이 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((d) => {
+        const cat = getDropCategory(d);
+        const isMe = Boolean(state.selectedNick && d.winner === state.selectedNick);
+        return `
+          <tr class="${isMe ? "row-me" : ""}">
+            <td style="color:var(--text-sub);">${esc(d.date || "-")}</td>
+            <td style="color:var(--gold-bright); font-weight:700;">${esc(d.boss || "-")}</td>
+            <td style="text-align:left; font-weight:700; white-space:normal; min-width:160px;">${esc(d.item_name || "-")}</td>
+            <td>${tierBadgeHtml(d.tier)}</td>
+            <td>${categoryBadgeHtml(cat)}</td>
+            <td class="winner-cell">${esc(d.winner || "-")}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderRulesTab() {
+      const rules = DATA.rules || {};
+      const badgeEl = document.getElementById("rulesVersionBadge");
+      if (badgeEl) badgeEl.textContent = rules.version || "확정";
+
+      const quickEl = document.getElementById("rulesQuickGrid");
+      const quickCards = Array.isArray(rules.summary_cards) ? rules.summary_cards : [];
+      if (quickEl) {
+        quickEl.style.display = quickCards.length ? "grid" : "none";
+        quickEl.innerHTML = quickCards.map((c) => `
+          <div class="rules-quick-card">
+            <div class="rules-quick-label">${esc(c.icon || "📌")} ${esc(c.label)}</div>
+            <div class="rules-quick-val">${esc(c.value)}</div>
+            <div class="rules-quick-sub">${esc(c.sub || "")}</div>
+          </div>
+        `).join("");
+      }
+
+      const schedEl = document.getElementById("weeklyScheduleCard");
+      const ws = rules.weekly_schedule || null;
+      if (schedEl) {
+        const wsDays = Array.isArray(ws?.days) ? ws.days : [];
+        if (!ws || !wsDays.length) {
+          schedEl.style.display = "none";
+          schedEl.innerHTML = "";
+        } else {
+          schedEl.style.display = "block";
+          const daysHtml = wsDays.map((d) => {
+            const rawSteps = Array.isArray(d.steps)
+              ? d.steps
+              : String(d.flow || "").split("→").map((s) => s.trim()).filter(Boolean);
+            const flowHtml = rawSteps.map((st, idx) => {
+              const isHighlight = st.includes("경매") || st.includes("길드레이드") || st.includes("공성전");
+              const chip = `<span class="weekly-step-chip${isHighlight ? " is-highlight" : ""}">${esc(st)}</span>`;
+              return idx < rawSteps.length - 1 ? `${chip}<span class="weekly-step-arrow" aria-hidden="true">→</span>` : chip;
+            }).join("");
+            return `
+              <div class="weekly-day-card">
+                <div class="weekly-day-top">
+                  <span class="weekly-day-name">📅 ${esc(d.day || "")}</span>
+                  <span class="weekly-day-time">⏰ ${esc(d.time || "")}</span>
+                </div>
+                <div class="weekly-day-flow">${flowHtml}</div>
+              </div>
+            `;
+          }).join("");
+
+          const offHtml = (ws.off_days || ws.off_note) ? `
+            <div class="weekly-off-bar">
+              <span class="weekly-off-days">🌙 휴무: ${esc(ws.off_days || "")}</span>
+              <span class="weekly-off-note">${esc(ws.off_note || "")}</span>
+            </div>
+          ` : "";
+
+          const footHtml = ws.footer_note
+            ? `<div class="weekly-footer-note">${esc(ws.footer_note)}</div>`
+            : "";
+
+          schedEl.innerHTML = `
+            <div class="weekly-sched-head">
+              <div class="weekly-sched-title">🗓️ 주간 정기 콘텐츠 일정</div>
+              ${ws.server_badge ? `<span class="status-badge st-internal">${esc(ws.server_badge)}</span>` : ""}
+            </div>
+            <div class="weekly-sched-grid">${daysHtml}</div>
+            ${offHtml}
+            ${footHtml}
+          `;
+        }
+      }
+
+      const secsEl = document.getElementById("rulesSections");
+      if (secsEl) {
+        secsEl.innerHTML = (rules.sections || []).map((sec) => `
+          <article class="rule-card">
+            <div class="rule-head">
+              <div class="rule-title">${esc(sec.icon || "📌")} ${esc(sec.title)}</div>
+              ${sec.badge ? `<span class="status-badge st-internal">${esc(sec.badge)}</span>` : ""}
+            </div>
+            <ul class="rule-list">
+              ${(sec.items || []).map((line) => `<li>${esc(line)}</li>`).join("")}
+            </ul>
+          </article>
+        `).join("");
+      }
+
+      const bp = rules.blood_price_table || {};
+      const bpNoteEl = document.getElementById("bloodPriceNote");
+      if (bpNoteEl) bpNoteEl.innerHTML = `<span>ℹ️</span><span>${esc(bp.note || "")}</span>`;
+      const bpHeadEl = document.getElementById("bloodPriceThead");
+      if (bpHeadEl) {
+        bpHeadEl.innerHTML = `<tr>${(bp.columns || []).map((c) => `<th>${esc(c)}</th>`).join("")}</tr>`;
+      }
+      const bpBodyEl = document.getElementById("bloodPriceTbody");
+      if (bpBodyEl) {
+        bpBodyEl.innerHTML = (bp.rows || []).map((r) => `
+          <tr>
+            <td>${tierBadgeHtml(r.tier)}</td>
+            <td style="text-align:left; font-weight:700;">${esc(r.target)}</td>
+            <td style="color:var(--gold-bright); font-weight:700;">${esc(r.blood_price)}</td>
+            <td>${esc(r.min_rate)}</td>
+            <td style="text-align:left; color:var(--text-sub); white-space:normal; min-width:180px;">${esc(r.note)}</td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    function renderAll() {
+      renderMySummary();
+      renderGearTab();
+      renderDropsTab();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      const nickSel = document.getElementById("nickSelect");
+      const nickInput = document.getElementById("nickSearchInput");
+
+      nickSel.addEventListener("change", () => {
+        state.selectedNick = nickSel.value;
+        try {
+          if (state.selectedNick) localStorage.setItem(STORAGE_NICK, state.selectedNick);
+          else localStorage.removeItem(STORAGE_NICK);
+        } catch (_) {}
+        renderAll();
+      });
+
+      nickInput.addEventListener("input", () => {
+        state.searchQuery = nickInput.value;
+        const exact = DATA.members.find((m) => m.nickname === state.searchQuery.trim());
+        if (exact) {
+          state.selectedNick = exact.nickname;
+          nickSel.value = exact.nickname;
+          try { localStorage.setItem(STORAGE_NICK, exact.nickname); } catch (_) {}
+        }
+        renderAll();
+      });
+
+      document.getElementById("clearNickBtn").addEventListener("click", () => {
+        state.selectedNick = "";
+        state.searchQuery = "";
+        nickSel.value = "";
+        nickInput.value = "";
+        try { localStorage.removeItem(STORAGE_NICK); } catch (_) {}
+        renderAll();
+      });
+
+      document.getElementById("gearTbody").addEventListener("click", (e) => {
+        const tr = e.target.closest("tr[data-nick]");
+        if (!tr) return;
+        const nick = tr.dataset.nick;
+        state.selectedNick = state.selectedNick === nick ? "" : nick;
+        nickSel.value = state.selectedNick;
+        try {
+          if (state.selectedNick) localStorage.setItem(STORAGE_NICK, state.selectedNick);
+          else localStorage.removeItem(STORAGE_NICK);
+        } catch (_) {}
+        renderAll();
+      });
+
+      document.getElementById("gearJobPills").addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill-btn[data-gear-job]");
+        if (!btn) return;
+        state.gearJob = btn.dataset.gearJob;
+        renderGearTab();
+      });
+      document.getElementById("gearSlotFilter").addEventListener("change", (e) => { state.gearSlot = e.target.value; renderGearTab(); });
+      document.getElementById("gearTierFilter").addEventListener("change", (e) => { state.gearTier = e.target.value; renderGearTab(); });
+      document.getElementById("gearSourceFilter").addEventListener("change", (e) => { state.gearSource = e.target.value; renderGearTab(); });
+
+      document.getElementById("dropCategoryPills").addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill-btn");
+        if (!btn) return;
+        state.dropCategory = btn.dataset.dropCat;
+        renderDropsTab();
+      });
+      document.getElementById("dropTierFilter").addEventListener("change", (e) => { state.dropTier = e.target.value; renderDropsTab(); });
+      document.getElementById("dropBossFilter").addEventListener("change", (e) => { state.dropBoss = e.target.value; renderDropsTab(); });
+    }
+
+    initAuthGate();
+    initHeader();
+    renderKpis();
+    renderRulesTab();
+    bindEvents();
+    renderAll();
+  </script>
+</body>
+</html>
